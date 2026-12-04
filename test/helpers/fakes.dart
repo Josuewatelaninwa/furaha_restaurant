@@ -11,7 +11,10 @@ import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/data/display_preferences_store.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
+import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Faux objets partagés par les tests. Ils remplacent le réseau et les
@@ -195,19 +198,53 @@ List<Override> testOverrides({
   FakeRealtimeClient? realtime,
   FakePdfTools? pdfTools,
   FakePhotoPicker? photoPicker,
-}) => [
-  appConfigProvider.overrideWithValue(config),
-  httpClientAdapterProvider.overrideWithValue(server),
-  tokenStorageProvider.overrideWithValue(storage),
-  themeModeStoreProvider.overrideWithValue(themeStore ?? FakeThemeModeStore()),
-  clockProvider.overrideWithValue(() => testNow),
-  // Jamais de vraie connexion WebSocket dans les tests.
-  realtimeClientFactoryProvider.overrideWithValue((_) => realtime),
-  // Ni impression ni partage réels dans les tests.
-  pdfToolsProvider.overrideWithValue(pdfTools ?? FakePdfTools()),
-  // Ni galerie ni appareil photo réels dans les tests.
-  photoPickerProvider.overrideWithValue(photoPicker ?? FakePhotoPicker()),
-];
+  FakeDisplayStore? displayStore,
+}) {
+  final display = displayStore ?? FakeDisplayStore();
+  return [
+    appConfigProvider.overrideWithValue(config),
+    httpClientAdapterProvider.overrideWithValue(server),
+    tokenStorageProvider.overrideWithValue(storage),
+    themeModeStoreProvider.overrideWithValue(
+      themeStore ?? FakeThemeModeStore(),
+    ),
+    clockProvider.overrideWithValue(() => testNow),
+    // Jamais de vraie connexion WebSocket dans les tests.
+    realtimeClientFactoryProvider.overrideWithValue((_) => realtime),
+    // Ni impression ni partage réels dans les tests.
+    pdfToolsProvider.overrideWithValue(pdfTools ?? FakePdfTools()),
+    // Ni galerie ni appareil photo réels dans les tests.
+    photoPickerProvider.overrideWithValue(photoPicker ?? FakePhotoPicker()),
+    // Les présentations : en mémoire, avec celles « déjà enregistrées ».
+    displayPreferencesStoreProvider.overrideWithValue(display),
+    initialDisplayPreferencesProvider.overrideWithValue(display.saved),
+  ];
+}
+
+/// Un faux stockage des présentations : [saved] tient lieu de ce que
+/// l'appareil avait déjà enregistré ; chaque enregistrement le met à jour.
+class FakeDisplayStore implements DisplayPreferencesStore {
+  FakeDisplayStore([this.saved = const DisplayPreferences()]);
+
+  DisplayPreferences saved;
+
+  @override
+  Future<DisplayPreferences> load() async => saved;
+
+  @override
+  Future<void> saveUserChoice(
+    int userId,
+    DisplayModule module,
+    DisplayMode? mode,
+  ) async => saved = saved.withUserChoice(userId, module, mode);
+
+  @override
+  Future<void> saveRoleDefault(
+    UserRole role,
+    DisplayModule module,
+    DisplayMode? mode,
+  ) async => saved = saved.withRoleDefault(role, module, mode);
+}
 
 /// Une fausse galerie : renvoie [next] (ou lève [error]) et note les
 /// sources demandées.

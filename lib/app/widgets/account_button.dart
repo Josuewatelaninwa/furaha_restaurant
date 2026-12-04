@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/theme_mode_selector.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
+import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bouton « Mon compte » de la barre du haut : ouvre un volet avec le nom,
-/// le choix du thème et la déconnexion.
+/// le choix du thème, les présentations et la déconnexion.
 class AccountButton extends StatelessWidget {
   const AccountButton({super.key});
 
@@ -35,6 +39,9 @@ class AccountSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final user = ref.watch(currentUserProvider);
+    final hasChoices =
+        user != null &&
+        ref.watch(displayPreferencesProvider).hasChoices(user.id);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -71,6 +78,52 @@ class AccountSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             const ThemeModeSelector(),
             const SizedBox(height: 24),
+            Text('Présentation des listes', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Le bouton de présentation, en haut de chaque liste, change sa '
+              'disposition (grille, cartes, liste…). Vos choix sont retenus '
+              'sur cet appareil, même après une déconnexion.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              enabled: hasChoices,
+              leading: const Icon(Icons.restart_alt),
+              title: const Text('Revenir aux présentations par défaut'),
+              onTap: () {
+                final messenger = ScaffoldMessenger.of(context);
+                Navigator.of(context).pop();
+                unawaited(
+                  ref.read(displayPreferencesProvider.notifier).resetMine(),
+                );
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('Présentations par défaut rétablies.'),
+                    ),
+                  );
+              },
+            ),
+            if (user?.role == UserRole.admin)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.tune),
+                title: const Text('Présentations par défaut de l’équipe'),
+                subtitle: const Text('Pour chaque espace'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  unawaited(
+                    router.push(AppRoutes.displayDefaults(UserRole.admin)),
+                  );
+                },
+              ),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () {
                 Navigator.of(context).pop();

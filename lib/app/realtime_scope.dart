@@ -10,6 +10,7 @@ import 'package:furaha_restaurant/features/appels/data/service_calls_repository.
 import 'package:furaha_restaurant/features/appels/domain/service_call.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/caisse/data/caisse_repository.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
@@ -147,8 +148,12 @@ class RealtimeScope extends ConsumerWidget {
         ..invalidate(pendingQrOrdersCountProvider)
         ..invalidate(servedOrdersCountProvider)
         ..invalidate(tablesProvider)
-        // Le bilan de l'administration (rechargé seulement s'il est affiché).
-        ..invalidate(dashboardProvider);
+        // Le bilan de l'administration et le journal de caisse (rechargés
+        // seulement s'ils sont affichés) : un paiement fait passer une
+        // commande à « payée ».
+        ..invalidate(dashboardProvider)
+        ..invalidate(paymentsSummaryProvider)
+        ..invalidate(paymentsListProvider);
       _updateDetail(ref, event);
     }
     if (callsChanged) {

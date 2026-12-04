@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/app.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
 import 'package:furaha_restaurant/core/riverpod_retry.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/data/display_preferences_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Point d'entrée de l'app.
@@ -14,6 +16,10 @@ Future<void> main() async {
   final themeStore = SharedPreferencesThemeModeStore();
   final themeMode = await themeStore.load();
 
+  // De même pour les présentations des listes (grille, cartes, liste…).
+  final displayStore = SharedPreferencesDisplayStore();
+  final displayPreferences = await displayStore.load();
+
   runApp(
     // ProviderScope : le conteneur de Riverpod, qui garde l'état de tous
     // les providers de l'app.
@@ -24,6 +30,8 @@ Future<void> main() async {
       overrides: [
         themeModeStoreProvider.overrideWithValue(themeStore),
         initialThemeModeProvider.overrideWithValue(themeMode),
+        displayPreferencesStoreProvider.overrideWithValue(displayStore),
+        initialDisplayPreferencesProvider.overrideWithValue(displayPreferences),
       ],
       child: const FurahaApp(),
     ),

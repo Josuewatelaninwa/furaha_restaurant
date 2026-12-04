@@ -11,6 +11,7 @@ import 'package:furaha_restaurant/features/admin/presentation/categories_screen.
 import 'package:furaha_restaurant/features/admin/presentation/dashboard_screen.dart';
 import 'package:furaha_restaurant/features/admin/presentation/staff_screen.dart';
 import 'package:furaha_restaurant/features/admin/presentation/tables_admin_screen.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/default_displays_screen.dart';
 import 'package:furaha_restaurant/features/appels/presentation/service_calls_screen.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
@@ -101,6 +102,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.calls(UserRole.admin),
         builder: (_, _) => const ServiceCallsScreen(),
+      ),
+      // Les présentations par défaut : en plein écran, ouvertes depuis le
+      // volet « Mon compte » de l'administration.
+      GoRoute(
+        path: AppRoutes.displayDefaults(UserRole.admin),
+        builder: (_, _) => const DefaultDisplaysScreen(),
       ),
     ],
   );

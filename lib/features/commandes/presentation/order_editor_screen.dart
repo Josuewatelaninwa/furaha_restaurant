@@ -3,6 +3,9 @@ import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/data/orders_repository.dart';
@@ -10,6 +13,7 @@ import 'package:furaha_restaurant/features/commandes/domain/order.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order_draft.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/dish_views.dart';
 import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
 import 'package:go_router/go_router.dart';
@@ -144,6 +148,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen>
       child: Scaffold(
         appBar: AppBar(
           title: Text(_title),
+          actions: const [DisplayModeButton(module: DisplayModule.menuItems)],
           bottom: TabBar(
             controller: _tabs,
             tabs: [
@@ -206,6 +211,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen>
 
   Widget _menuTab(Menu menu) {
     final items = _visibleItems(menu);
+    final mode = ref.watch(displayModeProvider(DisplayModule.menuItems));
     return Column(
       children: [
         Padding(
@@ -250,24 +256,63 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen>
                     message: 'Aucun plat ne correspond.',
                   ),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _MenuItemTile(
-                      item: item,
-                      quantity: _draft.quantityOf(item.id),
-                      onAdd: () => _change((draft) => draft.add(item)),
-                      onRemove: () =>
-                          _change((draft) => draft.decrement(item.id)),
-                    );
+              : GroupedCollection(
+                  layout: switch (mode) {
+                    DisplayMode.grid => CollectionLayout.grid,
+                    DisplayMode.cards => CollectionLayout.cards,
+                    _ => CollectionLayout.list,
                   },
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  groups: [
+                    CollectionGroup(
+                      children: [
+                        for (final item in items) _menuEntry(item, mode),
+                      ],
+                    ),
+                  ],
                 ),
         ),
       ],
     );
+  }
+
+  /// Un plat du menu dans la présentation [mode]. Partout, les mêmes
+  /// gestes : toucher le plat l'ajoute au panier, les boutons + et −
+  /// changent la quantité, toucher la photo l'agrandit.
+  Widget _menuEntry(MenuItem item, DisplayMode mode) {
+    final quantity = _draft.quantityOf(item.id);
+    void add() => _change((draft) => draft.add(item));
+    void remove() => _change((draft) => draft.decrement(item.id));
+    if (mode != DisplayMode.grid && mode != DisplayMode.cards) {
+      return _MenuItemTile(
+        item: item,
+        quantity: quantity,
+        onAdd: add,
+        onRemove: remove,
+      );
+    }
+    final action = _MenuItemAction(
+      item: item,
+      quantity: quantity,
+      onAdd: add,
+      onRemove: remove,
+    );
+    final onTap = item.disponible && quantity < OrderDraft.maxQuantity
+        ? add
+        : null;
+    return mode == DisplayMode.grid
+        ? DishGridTile(
+            item: item,
+            available: item.disponible,
+            action: action,
+            onTap: onTap,
+          )
+        : DishCard(
+            item: item,
+            available: item.disponible,
+            action: action,
+            onTap: onTap,
+          );
   }
 
   Widget _categoryChip(String label, int? categoryId) => Padding(
@@ -622,20 +667,50 @@ class _MenuItemTile extends StatelessWidget {
       title: Text(item.nom),
       subtitle: Text(item.disponible ? price : '$price · Épuisé'),
       onTap: item.disponible ? onAdd : null,
-      trailing: !item.disponible
-          ? null
-          : quantity == 0
-          ? IconButton.filledTonal(
-              tooltip: 'Ajouter ${item.nom}',
-              icon: const Icon(Icons.add),
-              onPressed: onAdd,
-            )
-          : QuantityStepper(
-              label: item.nom,
+      trailing: item.disponible
+          ? _MenuItemAction(
+              item: item,
               quantity: quantity,
-              onIncrement: quantity < OrderDraft.maxQuantity ? onAdd : null,
-              onDecrement: onRemove,
-            ),
+              onAdd: onAdd,
+              onRemove: onRemove,
+            )
+          : null,
+    );
+  }
+}
+
+/// Le bouton d'un plat du menu : « Ajouter », puis les boutons − et +
+/// une fois le plat dans le panier. Rien pour un plat épuisé.
+class _MenuItemAction extends StatelessWidget {
+  const _MenuItemAction({
+    required this.item,
+    required this.quantity,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final MenuItem item;
+  final int quantity;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!item.disponible) {
+      return const SizedBox.shrink();
+    }
+    if (quantity == 0) {
+      return IconButton.filledTonal(
+        tooltip: 'Ajouter ${item.nom}',
+        icon: const Icon(Icons.add),
+        onPressed: onAdd,
+      );
+    }
+    return QuantityStepper(
+      label: item.nom,
+      quantity: quantity,
+      onIncrement: quantity < OrderDraft.maxQuantity ? onAdd : null,
+      onDecrement: onRemove,
     );
   }
 }

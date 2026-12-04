@@ -2,17 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/theme/status_palette.dart';
 import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
+import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/app/widgets/form_dialog.dart';
 import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/status_pill.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/admin/data/staff_repository.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Les comptes du personnel : créer, modifier (rôle, activation, mot de
 /// passe), supprimer.
+///
+/// Trois présentations : liste (d'origine), cartes ou tableau. Toucher un
+/// compte ouvre son formulaire dans toutes les présentations.
 class StaffScreen extends ConsumerStatefulWidget {
   const StaffScreen({super.key});
 
@@ -29,11 +36,15 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
     final me = ref.watch(currentUserProvider);
     final provider = staffProvider(_role);
     final staff = ref.watch(provider);
+    final mode = ref.watch(displayModeProvider(DisplayModule.staff));
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Comptes'),
-        actions: const [AccountButton()],
+        actions: const [
+          DisplayModeButton(module: DisplayModule.staff),
+          AccountButton(),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: SingleChildScrollView(
@@ -71,32 +82,11 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
                   icon: Icons.group_outlined,
                   message: 'Aucun compte dans cette liste.',
                 )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: staff.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final user = staff[index];
-                    final isMe = user.id == me?.id;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: UserAvatar(name: user.name, seed: user.id),
-                      title: Text(isMe ? '${user.name} (vous)' : user.name),
-                      subtitle: Text('${user.email}\n${user.role.spaceLabel}'),
-                      isThreeLine: true,
-                      trailing: user.actif
-                          ? null
-                          : StatusPill(
-                              label: 'Désactivé',
-                              colors: StatusColors(
-                                Theme.of(context).colorScheme.errorContainer,
-                                Theme.of(context).colorScheme.onErrorContainer,
-                              ),
-                            ),
-                      onTap: () => _open(user: user, isMe: isMe),
-                    );
-                  },
+              : StaffView(
+                  staff: staff,
+                  mode: mode,
+                  meId: me?.id,
+                  onOpen: (user) => _open(user: user, isMe: user.id == me?.id),
                 ),
         ),
       ),
@@ -112,6 +102,181 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
       ref.invalidate(staffProvider);
       showMessage(context, message);
     }
+  }
+}
+
+/// Les comptes dans la présentation [mode].
+class StaffView extends StatelessWidget {
+  const StaffView({
+    super.key,
+    required this.staff,
+    required this.mode,
+    required this.onOpen,
+    this.meId,
+  });
+
+  final List<User> staff;
+  final DisplayMode mode;
+  final ValueChanged<User> onOpen;
+
+  /// Le numéro du compte connecté, marqué « (vous) ».
+  final int? meId;
+
+  /// En bas, de la place pour le bouton flottant.
+  static const _padding = EdgeInsets.fromLTRB(16, 8, 16, 96);
+
+  String _nameOf(User user) =>
+      user.id == meId ? '${user.name} (vous)' : user.name;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mode == DisplayMode.table) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: _padding,
+        children: [
+          WideTable(
+            table: DataTable(
+              showCheckboxColumn: false,
+              columns: const [
+                DataColumn(label: Text('Nom')),
+                DataColumn(label: Text('E-mail')),
+                DataColumn(label: Text('Espace')),
+                DataColumn(label: Text('État')),
+              ],
+              rows: [
+                for (final user in staff)
+                  DataRow(
+                    onSelectChanged: (_) => onOpen(user),
+                    cells: [
+                      DataCell(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            UserAvatar(
+                              name: user.name,
+                              seed: user.id,
+                              size: 32,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(_nameOf(user)),
+                          ],
+                        ),
+                      ),
+                      DataCell(Text(user.email)),
+                      DataCell(Text(user.role.spaceLabel)),
+                      DataCell(
+                        user.actif
+                            ? const Text('Actif')
+                            : const _DisabledPill(),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    final cards = mode == DisplayMode.cards;
+    return GroupedCollection(
+      layout: cards ? CollectionLayout.cards : CollectionLayout.list,
+      padding: _padding,
+      groups: [
+        CollectionGroup(
+          children: [
+            for (final user in staff)
+              cards
+                  ? _StaffCard(
+                      user: user,
+                      name: _nameOf(user),
+                      onTap: () => onOpen(user),
+                    )
+                  : ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: UserAvatar(name: user.name, seed: user.id),
+                      title: Text(_nameOf(user)),
+                      subtitle: Text('${user.email}\n${user.role.spaceLabel}'),
+                      isThreeLine: true,
+                      trailing: user.actif ? null : const _DisabledPill(),
+                      onTap: () => onOpen(user),
+                    ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Un compte en carte : grand avatar, nom, e-mail, espace et état.
+class _StaffCard extends StatelessWidget {
+  const _StaffCard({
+    required this.user,
+    required this.name,
+    required this.onTap,
+  });
+
+  final User user;
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              UserAvatar(name: user.name, seed: user.id, size: 56),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.titleMedium),
+                    Text(
+                      user.email,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        KickerLabel(user.role.spaceLabel),
+                        if (!user.actif) const _DisabledPill(),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La pastille « Désactivé » d'un compte qui ne peut plus se connecter.
+class _DisabledPill extends StatelessWidget {
+  const _DisabledPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return StatusPill(
+      label: 'Désactivé',
+      colors: StatusColors(scheme.errorContainer, scheme.onErrorContainer),
+    );
   }
 }
 

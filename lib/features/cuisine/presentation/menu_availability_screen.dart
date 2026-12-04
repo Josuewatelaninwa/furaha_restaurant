@@ -5,9 +5,13 @@ import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/admin/presentation/menu_forms.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/dish_views.dart';
 import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +21,9 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Avec [editable] (administration), le même écran gère aussi le menu :
 /// nouveau plat, modification ou suppression d'un plat, catégories.
+///
+/// Trois présentations, au choix de chacun : liste (d'origine), cartes
+/// (grande photo et description) ou grille (tuiles avec photo).
 class MenuAvailabilityScreen extends ConsumerStatefulWidget {
   const MenuAvailabilityScreen({super.key, this.editable = false});
 
@@ -40,6 +47,7 @@ class _MenuAvailabilityScreenState
   Widget build(BuildContext context) {
     final menu = ref.watch(menuProvider);
     final editable = widget.editable;
+    final mode = ref.watch(displayModeProvider(DisplayModule.menuItems));
     return Scaffold(
       appBar: AppBar(
         title: Text(editable ? 'Menu' : 'Disponibilité des plats'),
@@ -51,6 +59,7 @@ class _MenuAvailabilityScreenState
               onPressed: () =>
                   context.push(AppRoutes.categories(UserRole.admin)),
             ),
+          const DisplayModeButton(module: DisplayModule.menuItems),
           const AccountButton(),
         ],
       ),
@@ -79,26 +88,68 @@ class _MenuAvailabilityScreenState
                             'premier plat.'
                       : 'Le menu est vide.',
                 )
-              : ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+              : GroupedCollection(
+                  layout: switch (mode) {
+                    DisplayMode.grid => CollectionLayout.grid,
+                    DisplayMode.cards => CollectionLayout.cards,
+                    _ => CollectionLayout.list,
+                  },
+                  dividers: false,
                   // En bas, de la place pour le bouton flottant.
                   padding: EdgeInsets.fromLTRB(16, 8, 16, editable ? 96 : 24),
-                  children: [
-                    for (final group in _groups(menu)) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-                        child: Text(
-                          group.$1,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
+                  groups: [
+                    for (final (title, items) in _groups(menu))
+                      CollectionGroup(
+                        title: title,
+                        children: [
+                          for (final item in items) _entry(item, menu, mode),
+                        ],
                       ),
-                      for (final item in group.$2) _tile(item, menu),
-                    ],
                   ],
                 ),
         ),
       ),
     );
+  }
+
+  /// Un plat dans la présentation [mode] : en liste, la ligne d'origine ;
+  /// en cartes et en grille, la même action (interrupteur de disponibilité,
+  /// formulaire pour l'administration).
+  Widget _entry(MenuItem item, Menu menu, DisplayMode mode) {
+    if (mode != DisplayMode.grid && mode != DisplayMode.cards) {
+      return _tile(item, menu);
+    }
+    final available = _changed[item.id] ?? item.disponible;
+    final toggle = Switch(
+      value: available,
+      onChanged: _sending.contains(item.id)
+          ? null
+          : (value) => _setAvailability(item, value),
+    );
+    final action = Semantics(
+      label: available ? '${item.nom}, disponible' : '${item.nom}, épuisé',
+      child: toggle,
+    );
+    // Administration : toucher le plat ouvre son formulaire. Cuisine :
+    // toucher le plat change sa disponibilité, comme en liste.
+    final VoidCallback? onTap = widget.editable
+        ? () => _openForm(menu, item)
+        : _sending.contains(item.id)
+        ? null
+        : () => _setAvailability(item, !available);
+    return mode == DisplayMode.grid
+        ? DishGridTile(
+            item: item,
+            available: available,
+            action: action,
+            onTap: onTap,
+          )
+        : DishCard(
+            item: item,
+            available: available,
+            action: action,
+            onTap: onTap,
+          );
   }
 
   /// Les plats rangés par catégorie, dans l'ordre des catégories.

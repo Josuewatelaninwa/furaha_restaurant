@@ -84,6 +84,10 @@ abstract final class AppRoutes {
   /// Comptes du personnel (administration).
   static String staff(UserRole role) => '${homeFor(role)}/comptes';
 
+  /// Présentations par défaut de chaque espace (administration).
+  static String displayDefaults(UserRole role) =>
+      '${homeFor(role)}/presentations';
+
   /// Espaces qui ont la liste et le détail des commandes : seuls eux
   /// proposent « Voir » dans les notifications.
   static const rolesWithOrders = {

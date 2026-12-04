@@ -5,11 +5,15 @@ import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/app/widgets/status_pill.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
-import 'package:furaha_restaurant/features/caisse/domain/payment.dart';
+import 'package:furaha_restaurant/features/caisse/presentation/widgets/payments_view.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+import 'package:furaha_restaurant/features/commandes/presentation/widgets/order_history_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -350,56 +354,35 @@ class _AmountRow extends StatelessWidget {
   }
 }
 
-/// Les étapes déjà franchies, avec leur heure.
-class _Timeline extends StatelessWidget {
+/// Les étapes déjà franchies, avec leur heure : en chronologie (d'origine)
+/// ou en tableau, au choix de chacun (bouton à droite du titre).
+class _Timeline extends ConsumerWidget {
   const _Timeline({required this.order, required this.now});
 
   final Order order;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final steps = <(String, DateTime)>[
-      if (order.createdAt case final date?) ('Créée', date),
-      if (order.validatedAt case final date? when order.fromQrCode)
-        ('Validée', date),
-      if (order.preparationStartedAt case final date?) ('En préparation', date),
-      if (order.readyAt case final date?) ('Prête', date),
-      if (order.servedAt case final date?) ('Servie', date),
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final steps = historyOf(order);
     if (steps.isEmpty) {
       return const SizedBox.shrink();
     }
+    final mode = ref.watch(displayModeProvider(DisplayModule.history));
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const KickerLabel('Suivi'),
-            const SizedBox(height: 8),
-            for (final (label, date) in steps)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(label)),
-                    Text(
-                      formatDateTime(date, now: now),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const SectionHeader(
+              title: KickerLabel('Suivi'),
+              trailing: DisplayModeButton(module: DisplayModule.history),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: OrderHistoryView(steps: steps, mode: mode, now: now),
+            ),
           ],
         ),
       ),
@@ -407,52 +390,35 @@ class _Timeline extends StatelessWidget {
   }
 }
 
-/// Les paiements déjà enregistrés sur la commande.
-class _Payments extends StatelessWidget {
+/// Les paiements déjà enregistrés sur la commande : en liste (d'origine),
+/// en cartes ou en tableau.
+class _Payments extends ConsumerWidget {
   const _Payments({required this.order, required this.now});
 
   final Order order;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final secondary = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(displayModeProvider(DisplayModule.payments));
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const KickerLabel('Paiements'),
-            const SizedBox(height: 8),
-            for (final payment in order.payments)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(PaymentMode.labelOf(payment.mode)),
-                          Text(
-                            [
-                              if (payment.paidAt case final date?)
-                                formatDateTime(date, now: now),
-                              ?payment.caissierNom,
-                            ].join(' · '),
-                            style: secondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(formatMoney(payment.montant)),
-                  ],
-                ),
+            const SectionHeader(
+              title: KickerLabel('Paiements'),
+              trailing: DisplayModeButton(module: DisplayModule.payments),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: PaymentsView(
+                payments: order.payments,
+                mode: mode,
+                now: now,
               ),
+            ),
           ],
         ),
       ),
