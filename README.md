@@ -96,7 +96,7 @@ Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi cho
 | F1 | Socle : configuration, connexion, session, thème | `etape-f1-socle` | fusionnée |
 | F2 | Service en salle : tables, menu, prise de commande | `etape-f2-serveur` | fusionnée |
 | F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` | fusionnée |
-| F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | à venir |
+| F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | fusionnée |
 | F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | à venir |
 | F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | à venir |
 | F7 | Finitions : erreurs réseau, icône, tests | `etape-f7-finitions` | à venir |

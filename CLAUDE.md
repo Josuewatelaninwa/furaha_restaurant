@@ -24,6 +24,7 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 - F1 Socle : fusionnée dans main (branche etape-f1-socle).
 - F2 Service en salle : fusionnée dans main (branche etape-f2-serveur). Onglets Tables et Commandes (SpaceShell), prise de commande (OrderEditorScreen : menu, panier, notes, à emporter), détail avec actions selon le rôle (OrderStatus.nextFor), modification des plats d'une commande en attente. Montants affichés sans devise en attendant la demande n° 2.
 - F3 Commandes QR et appels : fusionnée dans main (branche etape-f3-qr-appels). Temps réel (lib/core/realtime : PusherRealtimeClient, DioChannelAuthorizationDelegate, realtimeEventsProvider), RealtimeScope dans MaterialApp.builder (rafraîchit les listes, met à jour le détail ouvert, notifications avec « Voir »), onglet Appels (ServiceCallsScreen), filtre « À valider », pastilles (pendingQrOrdersCountProvider, pendingCallsCountProvider), bandeau si connexion perdue. À compléter à chaque étape : AppRoutes.rolesWithOrders et rolesWithCalls.
+- F4 Cuisine : fusionnée dans main (branche etape-f4-cuisine). /cuisine redirige vers /cuisine/commandes : file (KitchenQueueScreen, OrdersQuery perPage 100, deux sections ou deux colonnes dès 840 px, attente en rouge après 20 min, bouton de l'étape suivante) et onglet Menu (MenuAvailabilityScreen, PATCH /menu-items/{id}/availability, retour en arrière si refus).
 - Mettre cette section à jour à la fin de chaque étape.
 
 ## Git (confié à Claude depuis le 4 décembre 2026)

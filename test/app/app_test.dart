@@ -57,11 +57,7 @@ void main() {
   });
 
   testWidgets('connexion puis déconnexion', (tester) async {
-    server.on(
-      'POST',
-      '/login',
-      FakeResponse(200, loginJson(role: 'cuisinier')),
-    );
+    server.on('POST', '/login', FakeResponse(200, loginJson(role: 'caissier')));
     server.on('POST', '/logout', const FakeResponse(204));
     await pumpApp(tester);
     await tester.pumpAndSettle();
@@ -77,8 +73,8 @@ void main() {
     await tapText(tester, 'Se connecter');
     await tester.pumpAndSettle();
 
-    // Le cuisinier arrive dans l'espace Cuisine, avec son nom.
-    expect(find.text('ESPACE CUISINE'), findsOneWidget);
+    // Le caissier arrive dans l'espace Caisse, avec son nom.
+    expect(find.text('ESPACE CAISSE'), findsOneWidget);
     expect(
       find.textContaining('Amani Test', findRichText: true),
       findsOneWidget,
