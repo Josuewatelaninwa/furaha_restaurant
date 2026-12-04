@@ -54,6 +54,29 @@ Sans connexion temps réel, un bandeau l'indique en bas de l'écran ; l'app se r
 
 En debug, l'app peut joindre le serveur en HTTP simple, grâce à la configuration réseau de `android/app/src/debug/`. La version finale (release) exigera HTTPS.
 
+## Installer l'app sur un téléphone
+
+Pour essayer l'app sur un téléphone sans câble de débogage :
+1. Construisez un APK de test :
+   ```
+   flutter build apk --debug --dart-define-from-file=config/dev.json
+   ```
+2. Le fichier est créé dans `build/app/outputs/flutter-apk/app-debug.apk`. Copiez-le sur le téléphone (câble USB, partage de fichiers…), puis ouvrez-le. Android demande d'autoriser l'installation depuis cette source.
+
+La version de test (debug) accepte le HTTP simple du réseau local. La version finale se construit avec `flutter build apk --release`. Elle demande :
+- une API en HTTPS (`API_BASE_URL` en `https://…`, et `REVERB_SCHEME` à `wss`) ;
+- pour le Play Store, une clé de signature, créée une fois et gardée hors du dépôt, comme un mot de passe.
+
+## Dépannage
+
+| Message ou symptôme | Que vérifier |
+|---|---|
+| « Impossible de joindre le serveur… » | Le backend tourne avec `--host=0.0.0.0`. `API_BASE_URL` contient la bonne adresse IP. Le téléphone et le PC sont sur le même Wi-Fi. Le port 8000 est autorisé dans le pare-feu. |
+| « Votre session a expiré. Reconnectez-vous. » | Le token a expiré ou a été révoqué : reconnectez-vous. |
+| Bandeau « Temps réel interrompu… » | Reverb tourne (`php artisan reverb:start --host=0.0.0.0 --port=8080`). `REVERB_APP_KEY` est la bonne. Le port 8080 est autorisé. |
+| Aucune notification en temps réel, sans bandeau | `REVERB_APP_KEY` est absente de `config/dev.json` : l'app fonctionne alors sans temps réel. |
+| Un PDF ne s'affiche pas | Lisez le message affiché : il vient de l'API (par exemple, un reçu n'existe que pour une commande payée). |
+
 ## Vérifier le code
 
 ```
@@ -78,6 +101,7 @@ lib/
         ├── application/   état de la session (Riverpod)
         └── presentation/  écrans
 test/                  tests automatiques, rangés comme lib/
+assets/                ressources graphiques (logo, icônes, police) : voir assets/README.md
 ```
 
 ## Les espaces de l'app
@@ -98,14 +122,28 @@ L'espace Administration réunit :
 - **Tables** : ajouter, modifier, supprimer, régénérer un QR code, planche PDF des QR codes à imprimer ;
 - **Comptes** : comptes du personnel (rôle, activation, mot de passe). Par sécurité, l'app empêche un administrateur de désactiver ou de supprimer son propre compte.
 
-## Identité graphique
+## Identité visuelle
 
-Les couleurs, les polices et les motifs viennent du Catalogue Dream Company v5 :
-- police Poppins (Light, Regular, Medium, Bold), fournie dans `assets/fonts` sous licence libre OFL ;
-- fond noir `#0D0D0D`, orange `#F28C1B`, rouge `#D8202A` ;
-- titre en deux tons, surtitre orange en capitales espacées, bandeau rouge avec le slogan.
+L'identité de Furaha Restaurant est **provisoire**, en attendant le logo définitif :
+- logo : une assiette orange avec un F, dessiné pour le projet (`assets/branding/logo/furaha_logo.png`) ;
+- slogan provisoire : « La joie de bien manger, à chaque table. » (*furaha* signifie « joie » en swahili) ;
+- police Poppins (Light, Regular, Medium, Bold), libre, licence OFL ;
+- couleurs : fond noir `#0D0D0D`, orange `#F28C1B`, rouge `#D8202A` ;
+- motifs : titre en deux tons, surtitre orange en capitales espacées, bandeau rouge avec le slogan.
+
+Toutes les ressources graphiques sont rangées dans `assets/`. Leur inventaire (rôle, origine, licence) et la marche à suivre pour les remplacer sont dans [assets/README.md](assets/README.md). Dans le code, chaque chose n'est écrite qu'une fois :
+- les chemins des images dans `lib/app/theme/brand_assets.dart` ;
+- les couleurs dans `lib/app/theme/brand_colors.dart` ;
+- le nom de l'app et le slogan dans `lib/app/widgets/brand_widgets.dart`.
 
 Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi choisir Système, Clair ou Sombre dans l'app. Aucun écran n'écrit de couleur en dur : tout passe par `lib/app/theme`.
+
+## Icône de l'app
+
+L'icône (le logo provisoire sur fond noir) est générée par le paquet de développement `flutter_launcher_icons`, à partir des images de `assets/branding/icon`. Pour la changer, remplacez ces images, puis lancez :
+```
+dart run flutter_launcher_icons
+```
 
 ## Avancement
 
@@ -117,4 +155,4 @@ Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi cho
 | F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | fusionnée |
 | F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | fusionnée |
 | F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | fusionnée |
-| F7 | Finitions : erreurs réseau, icône, tests | `etape-f7-finitions` | à venir |
+| F7 | Finitions : identité visuelle propre, icône, erreurs réseau, tests | `etape-f7-finitions` | fusionnée |

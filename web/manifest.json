@@ -1,11 +1,11 @@
 {
-    "name": "furaha_restaurant",
-    "short_name": "furaha_restaurant",
+    "name": "Furaha Restaurant",
+    "short_name": "Furaha",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D0D0D",
+    "theme_color": "#F28C1B",
+    "description": "L’app du personnel de Furaha Restaurant : service en salle, cuisine, caisse et administration.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

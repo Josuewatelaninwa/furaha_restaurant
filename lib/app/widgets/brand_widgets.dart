@@ -1,3 +1,4 @@
+import 'package:furaha_restaurant/app/theme/brand_assets.dart';
 import 'package:furaha_restaurant/app/theme/brand_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,14 +6,14 @@ import 'package:material_ui/material_ui.dart';
 abstract final class BrandTexts {
   static const appName = 'Furaha Restaurant';
 
-  /// Slogan du catalogue. `\u00A0` est une espace insécable : elle garde les
+  /// Slogan provisoire de Furaha Restaurant (à remplacer par le définitif). `\u00A0` est une espace insécable : elle garde les
   /// guillemets français collés au texte, même en fin de ligne.
   static const slogan =
-      '«\u00A0Faites de chaque événement un moment inoubliable.\u00A0»';
+      '«\u00A0La joie de bien manger, à chaque table.\u00A0»';
 }
 
-/// Le logo « DC » du catalogue. Rouge métallisé, il reste lisible sur fond
-/// clair comme sur fond sombre.
+/// Le logo de Furaha Restaurant (provisoire, voir assets/README.md). Il
+/// porte ses propres couleurs : lisible sur fond clair comme sur fond sombre.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.height = 64});
 
@@ -21,15 +22,15 @@ class BrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/logo_dc.png',
+      BrandAssets.logo,
       height: height,
-      semanticLabel: 'Logo Dream Company',
+      semanticLabel: 'Logo de Furaha Restaurant',
     );
   }
 }
 
 /// Petit titre en capitales espacées, en orange, placé au-dessus des grands
-/// titres (motif du catalogue).
+/// titres.
 class KickerLabel extends StatelessWidget {
   const KickerLabel(this.text, {super.key});
 
@@ -51,7 +52,7 @@ class KickerLabel extends StatelessWidget {
 }
 
 /// Grand titre en deux couleurs : [lead] dans la couleur du texte, puis
-/// [highlight] en orange, à la ligne (motif du catalogue).
+/// [highlight] en orange, à la ligne.
 class TwoToneTitle extends StatelessWidget {
   const TwoToneTitle({
     super.key,
@@ -89,7 +90,7 @@ class TwoToneTitle extends StatelessWidget {
   }
 }
 
-/// Bandeau rouge du bas de page, avec le slogan en blanc (motif du catalogue).
+/// Bandeau rouge du bas de page, avec le slogan en blanc.
 ///
 /// Blanc sur ce rouge : contraste de 5:1, lisible même en petit texte.
 class BrandFooterBand extends StatelessWidget {

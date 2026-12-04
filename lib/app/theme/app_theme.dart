@@ -1,7 +1,7 @@
 import 'package:furaha_restaurant/app/theme/brand_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Les deux thèmes de l'app : sombre (fidèle au catalogue, fond noir) et clair.
+/// Les deux thèmes de l'app : sombre (fond noir) et clair.
 ///
 /// Repères communs aux deux thèmes :
 /// - police Poppins (fournie avec l'app, voir pubspec.yaml) ;
@@ -90,7 +90,7 @@ abstract final class AppTheme {
   );
 
   static ThemeData _build(ColorScheme scheme, {required Color cardColor}) {
-    // 1. Thème de base : couleurs, police Poppins et graisses du catalogue.
+    // 1. Thème de base : couleurs, police Poppins et ses graisses.
     final base = ThemeData(
       colorScheme: scheme,
       fontFamily: 'Poppins',
@@ -237,7 +237,7 @@ abstract final class AppTheme {
     );
   }
 
-  /// Graisses de Poppins, comme dans le catalogue :
+  /// Graisses de Poppins :
   /// - Bold (700) pour les titres ;
   /// - Medium (500) pour les surtitres, les libellés et les boutons ;
   /// - Light (300) pour les paragraphes (`bodyLarge`, en 16, assez grand pour
