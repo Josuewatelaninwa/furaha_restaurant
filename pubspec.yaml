@@ -39,16 +39,21 @@ dev_dependencies:
     sdk: flutter
   # Règles d'analyse recommandées, vérifiées par « flutter analyze ».
   flutter_lints: ^6.0.0
+  # Génère les icônes de l'app (Android, web) à partir de assets/branding/icon :
+  # « dart run flutter_launcher_icons ». Outil de développement seulement.
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   # Inclut la police des icônes Material (Icons.xxx).
   uses-material-design: true
 
-  # Images embarquées dans l'app.
+  # Images embarquées dans l'app (inventaire et licences : assets/README.md).
+  # Les sources des icônes (assets/branding/icon) ne sont pas embarquées :
+  # elles ne servent qu'à flutter_launcher_icons.
   assets:
-    - assets/images/
+    - assets/branding/logo/
 
-  # Police de l'identité Dream Company, dans les 4 graisses du catalogue.
+  # Police Poppins (libre), en 4 graisses.
   # Licence libre SIL OFL : voir assets/fonts/OFL.txt.
   fonts:
     - family: Poppins
@@ -61,3 +66,28 @@ flutter:
           weight: 500
         - asset: assets/fonts/Poppins-Bold.ttf
           weight: 700
+
+# Configuration de flutter_launcher_icons. Pour changer l'icône : remplacer
+# les images de assets/branding/icon (1024 × 1024), puis relancer
+# « dart run flutter_launcher_icons ».
+flutter_launcher_icons:
+  image_path: "assets/branding/icon/app_icon.png"
+  android: true
+  min_sdk_android: 21
+  # Android 8 et plus : fond noir de la charte + logo, découpés selon la
+  # forme d'icône du téléphone ; silhouette pour les icônes à thème.
+  adaptive_icon_background: "#0D0D0D"
+  adaptive_icon_foreground: "assets/branding/icon/app_icon_foreground.png"
+  adaptive_icon_monochrome: "assets/branding/icon/app_icon_monochrome.png"
+  # Le logo de app_icon_foreground.png tient déjà dans la zone sûre : pas de
+  # marge en plus.
+  adaptive_icon_foreground_inset: 0
+  # Icônes iOS générées une fois (Android d'abord). L'outil modifie à tort
+  # ios/Runner.xcodeproj/project.pbxproj (bogue connu de la 0.14.4) : si on
+  # repasse à true, annuler ensuite cette modification avec git.
+  ios: false
+  web:
+    generate: true
+    image_path: "assets/branding/icon/app_icon.png"
+    background_color: "#0D0D0D"
+    theme_color: "#F28C1B"

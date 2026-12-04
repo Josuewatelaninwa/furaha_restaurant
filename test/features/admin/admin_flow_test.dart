@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furaha_restaurant/app/app.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
+import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/riverpod_retry.dart';
 import 'package:furaha_restaurant/features/admin/presentation/dashboard_screen.dart';
 import 'package:furaha_restaurant/features/admin/presentation/widgets/dashboard_widgets.dart';
@@ -192,6 +193,20 @@ void main() {
     expect(find.text('Tableau de bord'), findsOneWidget);
   });
 
+  testWidgets('coupure réseau : message clair, puis « Réessayer »', (
+    tester,
+  ) async {
+    server.on('GET', '/stats/summary', const FakeResponse.networkError());
+    await pumpApp(tester);
+
+    expect(find.text(ApiException.networkMessage), findsOneWidget);
+
+    // Le réseau revient : « Réessayer » recharge le bilan.
+    server.on('GET', '/stats/summary', FakeResponse(200, statsSummaryJson()));
+    await tap(tester, find.text('Réessayer'));
+    expect(find.text('125${nbsp}000,00'), findsOneWidget);
+  });
+
   testWidgets('rapport du jour en PDF', (tester) async {
     server.on('GET', '/reports/daily', FakeResponse(200, fakePdf));
     await pumpApp(tester);
@@ -350,6 +365,20 @@ void main() {
         find.text('Table 2 ajoutée. Imprimez son QR code depuis la planche.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('coupure réseau pendant l’enregistrement : le formulaire '
+        'reste ouvert avec le message', (tester) async {
+      server.on('POST', '/tables', const FakeResponse.networkError());
+      await pumpApp(tester);
+      await tap(tester, tab('Tables'));
+
+      await tap(tester, find.text('Nouvelle table'));
+      await tap(tester, find.text('Enregistrer'));
+
+      expect(find.text(ApiException.networkMessage), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Enregistrer'), findsOneWidget);
     });
 
     testWidgets('régénérer un QR code, puis la planche PDF à imprimer', (

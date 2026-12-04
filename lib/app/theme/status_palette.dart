@@ -16,8 +16,8 @@ class StatusColors {
 /// Chaque couple fond / texte respecte le contraste WCAG AA (4,5:1) :
 /// - à valider : doré, texte noir (il faut agir) ;
 /// - en préparation : orange doux du thème ;
-/// - prête : bleu du catalogue, texte blanc (5,8:1) ;
-/// - annulée : rouge du catalogue, texte blanc (5:1) ;
+/// - prête : bleu de la charte, texte blanc (5,8:1) ;
+/// - annulée : rouge de la charte, texte blanc (5:1) ;
 /// - les autres : gris neutres du thème.
 abstract final class StatusPalette {
   static StatusColors order(OrderStatus status, ColorScheme scheme) =>
