@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/app/realtime_scope.dart';
 import 'package:furaha_restaurant/app/router.dart';
 import 'package:furaha_restaurant/app/theme/app_theme.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
@@ -82,6 +83,10 @@ class _FurahaAppState extends ConsumerState<FurahaApp> {
       supportedLocales: const [_french],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
+      // Au-dessus de toutes les pages : le temps réel reste écouté quel que
+      // soit l'écran ouvert.
+      builder: (context, child) =>
+          RealtimeScope(child: child ?? const SizedBox.shrink()),
     );
   }
 }

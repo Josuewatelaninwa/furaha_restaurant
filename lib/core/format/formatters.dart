@@ -67,3 +67,9 @@ String formatElapsed(DateTime since, {required DateTime now}) {
   }
   return '${minutes ~/ 60} h ${_twoDigits(minutes % 60)}';
 }
+
+/// Attente depuis [since] : « à l’instant », « depuis 5 min ».
+String formatSince(DateTime since, {required DateTime now}) {
+  final elapsed = formatElapsed(since, now: now);
+  return now.difference(since).inMinutes < 1 ? elapsed : 'depuis $elapsed';
+}

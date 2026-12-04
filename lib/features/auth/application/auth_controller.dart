@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/clock.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/auth/data/auth_repository.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 
-/// L'heure actuelle. Les tests la remplacent pour simuler un token expiré.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+// L'horloge vivait ici en F1 : on la réexporte pour les fichiers qui
+// l'importent encore depuis ce fichier.
+export 'package:furaha_restaurant/core/clock.dart' show clockProvider;
 
 /// Les états possibles de la session.
 ///

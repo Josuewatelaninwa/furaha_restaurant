@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
+import 'package:furaha_restaurant/core/clock.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/data/orders_repository.dart';
@@ -18,6 +19,7 @@ enum OrdersFilter {
     OrderStatus.enPreparation,
     OrderStatus.prete,
   ]),
+  aValider('À valider', [OrderStatus.aValider]),
   servies('Servies', [OrderStatus.servie]),
   payees('Payées', [OrderStatus.payee]),
   annulees('Annulées', [OrderStatus.annulee]),
@@ -50,7 +52,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final user = ref.watch(currentUserProvider);
     final provider = ordersListProvider(_filter.query);
     final orders = ref.watch(provider);
-    final now = ref.watch(clockProvider)();
+    final now =
+        ref.watch(tickingNowProvider).value ?? ref.watch(clockProvider)();
 
     return Scaffold(
       appBar: AppBar(
