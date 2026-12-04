@@ -76,6 +76,8 @@ La version de test (debug) accepte le HTTP simple du réseau local. La version f
 | Bandeau « Temps réel interrompu… » | Reverb tourne (`php artisan reverb:start --host=0.0.0.0 --port=8080`). `REVERB_APP_KEY` est la bonne. Le port 8080 est autorisé. |
 | Aucune notification en temps réel, sans bandeau | `REVERB_APP_KEY` est absente de `config/dev.json` : l'app fonctionne alors sans temps réel. |
 | Un PDF ne s'affiche pas | Lisez le message affiché : il vient de l'API (par exemple, un reçu n'existe que pour une commande payée). |
+| Photo d'un plat barrée (icône « image indisponible ») | L'adresse de la photo vient de l'API, construite avec l'adresse que l'app appelle : vérifiez que `API_BASE_URL` est joignable et que le lien `public/storage` existe côté backend (`php artisan storage:link`, à faire par la session backend). |
+| « Format non accepté » ou « Cette photo pèse… » | Le serveur n'accepte que des photos JPG, PNG ou WebP de 2 Mo au plus. L'app réduit déjà les photos à 1 600 px ; choisissez-en une autre. |
 
 ## Vérifier le code
 
@@ -103,6 +105,14 @@ lib/
 test/                  tests automatiques, rangés comme lib/
 assets/                ressources graphiques (logo, icônes, police) : voir assets/README.md
 ```
+
+## Photos et avatars
+
+- **Photos des plats** : elles viennent de l'API (`image_url`). L'app ne les stocke pas : elle les affiche en miniature dans les listes, et en grand quand on touche une miniature (on agrandit en écartant deux doigts). Un plat sans photo affiche un emplacement avec une icône.
+- **Envoyer une photo** (Administration → Menu → un plat) : « Choisir une photo » (galerie) ou « Prendre une photo » (appareil photo, sur téléphone). L'app réduit la photo à 1 600 px, vérifie les règles du serveur (JPG, PNG ou WebP, 2 Mo au plus), puis l'envoie avec le plat. L'API sait remplacer une photo, pas encore la retirer.
+- **Catégories** : l'API ne leur donne pas d'image ; l'app montre la photo du premier plat de la catégorie qui en a une, sinon une icône.
+- **Avatars du personnel** : les initiales sur une couleur de la charte (toujours la même pour une personne). L'API ne gère pas encore de photo de profil : une demande a été faite au backend.
+- Les composants d'image sont rangés dans `lib/app/widgets/media/` (photo réseau, emplacement, visionneuse, avatar) et `lib/features/menu/presentation/widgets/menu_images.dart` (photo d'un plat, miniature, image d'une catégorie).
 
 ## Les espaces de l'app
 
@@ -156,3 +166,4 @@ dart run flutter_launcher_icons
 | F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | fusionnée |
 | F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | fusionnée |
 | F7 | Finitions : identité visuelle propre, icône, erreurs réseau, tests | `etape-f7-finitions` | fusionnée |
+| F8 | Images : photos des plats, visionneuse, envoi de photo, avatars | `etape-f8-images` | fusionnée |

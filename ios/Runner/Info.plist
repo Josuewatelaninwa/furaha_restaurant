@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Furaha Restaurant</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Prendre en photo un plat du menu.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choisir la photo d’un plat du menu.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

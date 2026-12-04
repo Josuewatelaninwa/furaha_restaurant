@@ -74,6 +74,18 @@ const _months = [
 String formatDay(DateTime date) =>
     '${_weekdays[date.weekday - 1]} ${date.day}$nbsp${_months[date.month - 1]}';
 
+/// Taille d'un fichier, arrondie au-dessus : « 850 Ko », « 2,4 Mo ».
+String formatFileSize(int bytes) {
+  const kilo = 1024;
+  if (bytes < kilo * kilo) {
+    return '${(bytes / kilo).ceil()}${nbsp}Ko';
+  }
+  // En dixièmes de Mo, arrondis au-dessus : 2,01 Mo s'écrit « 2,1 Mo »
+  // (et non « 2,0 Mo », qui laisserait croire que la limite est respectée).
+  final tenths = (bytes * 10 / (kilo * kilo)).ceil();
+  return '${tenths ~/ 10},${tenths % 10}${nbsp}Mo';
+}
+
 /// Un nom entre guillemets français, avec les espaces insécables :
 /// « Boissons ».
 String quoted(String text) => '«$nbsp$text$nbsp»';

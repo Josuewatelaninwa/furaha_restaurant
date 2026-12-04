@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
+import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/theme_mode_selector.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,13 +44,26 @@ class AccountSheet extends ConsumerWidget {
           children: [
             if (user != null) ...[
               KickerLabel('Espace ${user.role.spaceLabel}'),
-              const SizedBox(height: 8),
-              Text(user.name, style: theme.textTheme.titleLarge),
-              Text(
-                user.email,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  UserAvatar(name: user.name, seed: user.id, size: 56),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(user.name, style: theme.textTheme.titleLarge),
+                        Text(
+                          user.email,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
             ],

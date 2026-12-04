@@ -10,6 +10,7 @@ import 'package:furaha_restaurant/features/commandes/domain/order.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order_draft.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -615,6 +616,9 @@ class _MenuItemTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       enabled: item.disponible,
+      // Toucher la miniature ouvre la photo ; le reste de la ligne ajoute
+      // le plat au panier.
+      leading: DishThumbnail(item: item, dimmed: !item.disponible),
       title: Text(item.nom),
       subtitle: Text(item.disponible ? price : '$price · Épuisé'),
       onTap: item.disponible ? onAdd : null,

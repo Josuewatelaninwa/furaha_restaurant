@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
+import 'package:furaha_restaurant/core/media/photo_picker.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
@@ -193,6 +194,7 @@ List<Override> testOverrides({
   AppConfig config = testConfig,
   FakeRealtimeClient? realtime,
   FakePdfTools? pdfTools,
+  FakePhotoPicker? photoPicker,
 }) => [
   appConfigProvider.overrideWithValue(config),
   httpClientAdapterProvider.overrideWithValue(server),
@@ -203,7 +205,26 @@ List<Override> testOverrides({
   realtimeClientFactoryProvider.overrideWithValue((_) => realtime),
   // Ni impression ni partage réels dans les tests.
   pdfToolsProvider.overrideWithValue(pdfTools ?? FakePdfTools()),
+  // Ni galerie ni appareil photo réels dans les tests.
+  photoPickerProvider.overrideWithValue(photoPicker ?? FakePhotoPicker()),
 ];
+
+/// Une fausse galerie : renvoie [next] (ou lève [error]) et note les
+/// sources demandées.
+class FakePhotoPicker implements PhotoPicker {
+  PickedPhoto? next;
+  Object? error;
+  final sources = <PhotoSource>[];
+
+  @override
+  Future<PickedPhoto?> pick(PhotoSource source) async {
+    sources.add(source);
+    if (error case final error?) {
+      throw error;
+    }
+    return next;
+  }
+}
 
 /// Une image PNG de 1 × 1 pixel (pour simuler une page de PDF).
 final onePixelPng = base64Decode(
@@ -277,13 +298,14 @@ Map<String, dynamic> menuItemJson({
   bool disponible = true,
   int categoryId = 1,
   String categoryNom = 'Plats',
+  String? imageUrl,
 }) => {
   'id': id,
   'nom': nom,
   'description': null,
   'prix': prix,
   'disponible': disponible,
-  'image_url': null,
+  'image_url': imageUrl,
   'category': categoryJson(id: categoryId, nom: categoryNom),
 };
 

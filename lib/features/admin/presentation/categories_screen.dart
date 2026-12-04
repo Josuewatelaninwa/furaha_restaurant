@@ -3,6 +3,7 @@ import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/features/admin/presentation/menu_forms.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Les catégories du menu : ajouter, renommer, supprimer (une catégorie
@@ -46,6 +47,16 @@ class CategoriesScreen extends ConsumerWidget {
                             .length;
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: CategoryCover(
+                            category: category,
+                            items: menu.items,
+                          ),
+                        ),
+                      ),
                       title: Text(category.nom),
                       subtitle: Text(
                         count == 0

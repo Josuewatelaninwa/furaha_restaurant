@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/media/photo_picker.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_request.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
@@ -80,12 +81,39 @@ class MenuRepository {
       requestVoid(() => _dio.delete<Object?>('/categories/$id'));
 
   /// POST /menu-items (sans [id]) ou PATCH /menu-items/{id} (admin).
-  Future<MenuItem> saveMenuItem(MenuItemInput input, {int? id}) async {
-    final json = await requestJson(
-      () => id == null
-          ? _dio.post<Object?>('/menu-items', data: input.toJson())
-          : _dio.patch<Object?>('/menu-items/$id', data: input.toJson()),
-    );
+  ///
+  /// Avec une [photo], l'envoi se fait en « multipart » : comme un
+  /// formulaire web avec un fichier joint. PHP ne lit les fichiers joints
+  /// que dans un POST : la modification passe donc par POST avec le champ
+  /// `_method=PATCH`, que Laravel traite comme un PATCH. Sans photo, rien
+  /// ne change : du JSON, et l'API garde la photo déjà enregistrée.
+  Future<MenuItem> saveMenuItem(
+    MenuItemInput input, {
+    int? id,
+    PickedPhoto? photo,
+  }) async {
+    final json = await requestJson(() {
+      if (photo == null) {
+        return id == null
+            ? _dio.post<Object?>('/menu-items', data: input.toJson())
+            : _dio.patch<Object?>('/menu-items/$id', data: input.toJson());
+      }
+      final format = photo.format ?? PhotoFormat.jpeg;
+      final form = FormData.fromMap({
+        ...input.toFormFields(),
+        if (id != null) '_method': 'PATCH',
+        'image': MultipartFile.fromBytes(
+          photo.bytes,
+          // Le nom porte l'extension du vrai format (vérifié par le serveur).
+          filename: 'photo.${format.extension}',
+          contentType: DioMediaType.parse(format.mimeType),
+        ),
+      });
+      return _dio.post<Object?>(
+        id == null ? '/menu-items' : '/menu-items/$id',
+        data: form,
+      );
+    });
     return parseApi(() => MenuItem.fromJson(json.requireMap('data')));
   }
 
@@ -119,6 +147,22 @@ class MenuItemInput {
     'description': description,
     'prix': priceInCents / 100,
     'disponible': disponible,
+  };
+
+  /// Les mêmes champs en texte, pour un envoi multipart (un formulaire ne
+  /// transporte que du texte) :
+  /// - le prix écrit exactement (« 12.50 »), sans passer par un nombre à
+  ///   virgule ;
+  /// - vrai/faux en « 1 »/« 0 », que la règle `boolean` de Laravel accepte
+  ///   (« true »/« false » seraient refusés) ;
+  /// - pas de description : un texte vide, que Laravel change en null.
+  Map<String, String> toFormFields() => {
+    'category_id': '$categoryId',
+    'nom': nom,
+    'description': description ?? '',
+    'prix':
+        '${priceInCents ~/ 100}.${(priceInCents % 100).toString().padLeft(2, '0')}',
+    'disponible': disponible ? '1' : '0',
   };
 }
 
