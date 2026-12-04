@@ -195,3 +195,12 @@ class AuthController extends Notifier<AuthState> {
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
+
+/// Le membre du personnel connecté, ou `null` si personne ne l'est.
+///
+/// Raccourci pour les écrans, qui n'ont pas à connaître les états de la
+/// session.
+final currentUserProvider = Provider<User?>((ref) {
+  final auth = ref.watch(authControllerProvider);
+  return auth is AuthAuthenticated ? auth.user : null;
+});

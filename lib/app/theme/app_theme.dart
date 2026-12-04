@@ -186,6 +186,40 @@ abstract final class AppTheme {
         thickness: 1,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+      // Onglets du bas : l'onglet ouvert est marqué d'une pastille orange,
+      // icône noire (même contraste que le bouton principal).
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        surfaceTintColor: const Color(0x00000000),
+        indicatorColor: BrandColors.orange,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? BrandColors.black
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => textTheme.labelMedium?.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? scheme.onSurface
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      // Bouton flottant (« À emporter ») : orange et noir, comme le bouton
+      // principal.
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: BrandColors.orange,
+        foregroundColor: BrandColors.black,
+        shape: _shape,
+        extendedTextStyle: buttonText,
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,

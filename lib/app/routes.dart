@@ -1,0 +1,47 @@
+import 'package:furaha_restaurant/features/auth/domain/user.dart';
+
+/// Les adresses des écrans de l'app.
+///
+/// Chaque espace a son adresse de base (/serveur, /cuisine…) et ses écrans
+/// sont rangés dessous : le routeur vérifie ainsi qu'un membre du personnel
+/// reste dans son propre espace.
+abstract final class AppRoutes {
+  static const splash = '/demarrage';
+  static const login = '/connexion';
+  static const serveur = '/serveur';
+  static const cuisine = '/cuisine';
+  static const caisse = '/caisse';
+  static const admin = '/admin';
+
+  /// L'espace d'accueil de chaque rôle.
+  static String homeFor(UserRole role) => switch (role) {
+    UserRole.admin => admin,
+    UserRole.serveur => serveur,
+    UserRole.cuisinier => cuisine,
+    UserRole.caissier => caisse,
+  };
+
+  /// Liste des commandes d'un espace : « /serveur/commandes ».
+  static String orders(UserRole role) => '${homeFor(role)}/commandes';
+
+  /// Détail d'une commande : « /serveur/commandes/42 ».
+  static String order(UserRole role, int id) => '${orders(role)}/$id';
+
+  /// Modification des plats d'une commande.
+  static String editOrder(UserRole role, int id) =>
+      '${order(role, id)}/modifier';
+
+  /// Nouvelle commande sur place pour une table.
+  static String newTableOrder(
+    UserRole role, {
+    required int tableId,
+    required int numero,
+  }) => Uri(
+    path: '${homeFor(role)}/nouvelle-commande',
+    queryParameters: {'table': '$tableId', 'numero': '$numero'},
+  ).toString();
+
+  /// Nouvelle commande à emporter.
+  static String newTakeawayOrder(UserRole role) =>
+      '${homeFor(role)}/nouvelle-commande?emporter=1';
+}
