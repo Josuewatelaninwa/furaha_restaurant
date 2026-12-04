@@ -2,11 +2,14 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/format/api_date.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_request.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
 import 'package:furaha_restaurant/features/caisse/domain/payment.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+
+export 'package:furaha_restaurant/core/format/api_date.dart';
 
 /// Les appels à l'API de la caisse : paiements, reçus, rapports.
 class CaisseRepository {
@@ -63,17 +66,6 @@ class CaisseRepository {
 
   static final _pdf = Options(responseType: ResponseType.bytes);
 }
-
-/// Une période : (date de début, date de fin), au format AAAA-MM-JJ. Un
-/// « record » Dart : deux périodes identiques sont égales, ce qui en fait
-/// une bonne clé pour Riverpod.
-typedef DateRangeKey = (String, String);
-
-/// Date au format de l'API : « 2026-12-03 ».
-String apiDate(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-'
-    '${date.month.toString().padLeft(2, '0')}-'
-    '${date.day.toString().padLeft(2, '0')}';
 
 final caisseRepositoryProvider = Provider<CaisseRepository>(
   (ref) => CaisseRepository(ref.watch(dioProvider)),

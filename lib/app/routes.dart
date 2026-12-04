@@ -63,16 +63,42 @@ abstract final class AppRoutes {
   /// Appels des tables (serveur appelé, addition demandée).
   static String calls(UserRole role) => '${homeFor(role)}/appels';
 
-  /// Espaces qui ont déjà la liste et le détail des commandes : seuls eux
-  /// proposent « Voir » dans les notifications. Complété à chaque étape.
+  /// Tableau de bord (administration).
+  static String dashboard(UserRole role) => '${homeFor(role)}/tableau-de-bord';
+
+  /// Rapport journalier PDF d'une date (AAAA-MM-JJ).
+  static String dailyReport(UserRole role, String date) => Uri(
+    path: '${dashboard(role)}/rapport',
+    queryParameters: {'date': date},
+  ).toString();
+
+  /// Catégories du menu (administration).
+  static String categories(UserRole role) => '${menu(role)}/categories';
+
+  /// Gestion des tables (administration).
+  static String tables(UserRole role) => '${homeFor(role)}/tables';
+
+  /// Planche PDF des QR codes des tables.
+  static String qrCodes(UserRole role) => '${tables(role)}/qr-codes';
+
+  /// Comptes du personnel (administration).
+  static String staff(UserRole role) => '${homeFor(role)}/comptes';
+
+  /// Espaces qui ont la liste et le détail des commandes : seuls eux
+  /// proposent « Voir » dans les notifications.
   static const rolesWithOrders = {
     UserRole.serveur,
     UserRole.cuisinier,
     UserRole.caissier,
+    UserRole.admin,
   };
 
-  /// Espaces qui ont déjà l'écran des appels.
-  static const rolesWithCalls = {UserRole.serveur, UserRole.caissier};
+  /// Espaces qui ont l'écran des appels.
+  static const rolesWithCalls = {
+    UserRole.serveur,
+    UserRole.caissier,
+    UserRole.admin,
+  };
 
   /// Nouvelle commande à emporter.
   static String newTakeawayOrder(UserRole role) =>

@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
+import 'package:furaha_restaurant/app/shells/admin_shell.dart';
 import 'package:furaha_restaurant/app/shells/caisse_shell.dart';
 import 'package:furaha_restaurant/app/shells/serveur_shell.dart';
 import 'package:furaha_restaurant/app/shells/space_shell.dart';
 import 'package:furaha_restaurant/app/widgets/pdf_viewer_screen.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
-import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
+import 'package:furaha_restaurant/features/admin/data/stats_repository.dart';
+import 'package:furaha_restaurant/features/admin/presentation/categories_screen.dart';
+import 'package:furaha_restaurant/features/admin/presentation/dashboard_screen.dart';
+import 'package:furaha_restaurant/features/admin/presentation/staff_screen.dart';
+import 'package:furaha_restaurant/features/admin/presentation/tables_admin_screen.dart';
 import 'package:furaha_restaurant/features/appels/presentation/service_calls_screen.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
@@ -19,6 +24,7 @@ import 'package:furaha_restaurant/features/commandes/presentation/order_editor_s
 import 'package:furaha_restaurant/features/commandes/presentation/orders_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/kitchen_queue_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/menu_availability_screen.dart';
+import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
 import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,10 +90,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, _) => AppRoutes.orders(UserRole.caissier),
       ),
       _cashierSpace(rootKey),
-      // Espace dont les écrans arrivent à l'étape suivante.
+      // L'accueil de l'administration est son tableau de bord.
       GoRoute(
         path: AppRoutes.admin,
-        builder: (_, _) => const RoleHomePlaceholder(role: UserRole.admin),
+        redirect: (_, _) => AppRoutes.dashboard(UserRole.admin),
+      ),
+      _adminSpace(rootKey),
+      // Les appels de l'administration : en plein écran, par-dessus les
+      // onglets (ouverts depuis le bilan ou une notification).
+      GoRoute(
+        path: AppRoutes.calls(UserRole.admin),
+        builder: (_, _) => const ServiceCallsScreen(),
       ),
     ],
   );
@@ -211,6 +224,92 @@ RouteBase _cashierSpace(GlobalKey<NavigatorState> rootKey) {
             path: AppRoutes.journal(role),
             builder: (_, _) => const CashJournalScreen(),
             routes: [cashReportRoute(rootKey)],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// L'espace Administration : bilan, commandes, menu, tables, comptes.
+RouteBase _adminSpace(GlobalKey<NavigatorState> rootKey) {
+  const role = UserRole.admin;
+  return StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) =>
+        AdminShell(navigationShell: navigationShell),
+    branches: [
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.dashboard(role),
+            builder: (_, _) => const DashboardScreen(),
+            routes: [
+              // « rapport?date=2026-12-03 » : le rapport du jour en PDF.
+              GoRoute(
+                path: 'rapport',
+                parentNavigatorKey: rootKey,
+                builder: (_, state) {
+                  final date =
+                      state.uri.queryParameters['date'] ??
+                      apiDate(DateTime.now());
+                  return PdfViewerScreen(
+                    title: 'Rapport du jour',
+                    filename: 'rapport-du-jour-$date.pdf',
+                    document: dailyReportProvider(date),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.orders(role),
+            builder: (_, _) => const OrdersScreen(title: 'Commandes'),
+            routes: [orderDetailRoute(rootKey, role)],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.menu(role),
+            builder: (_, _) => const MenuAvailabilityScreen(editable: true),
+            routes: [
+              GoRoute(
+                path: 'categories',
+                builder: (_, _) => const CategoriesScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.tables(role),
+            builder: (_, _) => const TablesAdminScreen(),
+            routes: [
+              GoRoute(
+                path: 'qr-codes',
+                parentNavigatorKey: rootKey,
+                builder: (_, _) => PdfViewerScreen(
+                  title: 'QR codes des tables',
+                  filename: 'qr-codes-tables.pdf',
+                  document: qrCodesSheetProvider,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.staff(role),
+            builder: (_, _) => const StaffScreen(),
           ),
         ],
       ),

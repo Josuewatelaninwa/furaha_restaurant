@@ -287,13 +287,20 @@ Map<String, dynamic> menuItemJson({
   'category': categoryJson(id: categoryId, nom: categoryNom),
 };
 
-/// Table au format de l'API.
+/// Table au format de l'API ([qrUrl] : visible par l'admin seulement).
 Map<String, dynamic> tableJson({
   int id = 1,
   int numero = 1,
   int capacite = 4,
   String statut = 'libre',
-}) => {'id': id, 'numero': numero, 'capacite': capacite, 'statut': statut};
+  String? qrUrl,
+}) => {
+  'id': id,
+  'numero': numero,
+  'capacite': capacite,
+  'statut': statut,
+  'qr_url': ?qrUrl,
+};
 
 /// Ligne de commande au format de l'API.
 Map<String, dynamic> orderLineJson({
@@ -393,4 +400,72 @@ Map<String, dynamic> paymentJson({
   'caissier': {'id': 2, 'nom': 'Bahati Caisse'},
   'paid_at': '2026-12-03T09:00:00.000000Z',
   'rendu': ?rendu,
+};
+
+// --- Données de l'API pour l'espace Administration -------------------------
+
+/// Réponse de GET /stats/summary.
+Map<String, dynamic> statsSummaryJson({
+  num chiffreAffaires = 125000,
+  int nombreCommandes = 42,
+  num? variationChiffreAffaires = 12.5,
+  num? variationNombreCommandes = -5,
+}) => {
+  'data': {
+    'date_from': '2026-12-03',
+    'date_to': '2026-12-03',
+    'chiffre_affaires': chiffreAffaires,
+    'nombre_commandes': nombreCommandes,
+    'panier_moyen': 2976.19,
+    'commandes_par_statut': {'payee': 40, 'annulee': 2},
+    'commandes_par_type': {'sur_place': 30, 'emporter': 12},
+    'taux_annulation': 4.5,
+    'tables_occupees': 3,
+    'nombre_tables': 12,
+    'variation': {
+      'chiffre_affaires': variationChiffreAffaires,
+      'nombre_commandes': variationNombreCommandes,
+    },
+  },
+};
+
+/// Réponse de GET /stats/sales-by-day : une vente par jour, à partir du
+/// 27 novembre 2026 (7 jours jusqu'au 3 décembre).
+Map<String, dynamic> salesByDayJson(List<num> amounts) => {
+  'data': {
+    'date_from': '2026-11-27',
+    'date_to': '2026-12-03',
+    'ventes': [
+      for (final (index, amount) in amounts.indexed)
+        {
+          'date':
+              '2026-${DateTime(2026, 11, 27 + index).month.toString().padLeft(2, '0')}-'
+              '${DateTime(2026, 11, 27 + index).day.toString().padLeft(2, '0')}',
+          'chiffre_affaires': amount,
+          'nombre_commandes': amount == 0 ? 0 : 3,
+        },
+    ],
+  },
+};
+
+/// Réponse de GET /stats/top-items.
+Map<String, dynamic> topItemsJson() => {
+  'data': {
+    'date_from': '2026-12-03',
+    'date_to': '2026-12-03',
+    'plats': [
+      {
+        'menu_item_id': 1,
+        'nom': 'Poulet braisé',
+        'quantite_totale': 12,
+        'chiffre_affaires': 150,
+      },
+      {
+        'menu_item_id': 2,
+        'nom': 'Jus de gingembre',
+        'quantite_totale': 1,
+        'chiffre_affaires': 3,
+      },
+    ],
+  },
 };

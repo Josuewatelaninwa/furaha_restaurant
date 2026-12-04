@@ -64,6 +64,62 @@ class MenuRepository {
     );
     return parseApi(() => MenuItem.fromJson(json.requireMap('data')));
   }
+
+  /// POST /categories (sans [id]) ou PATCH /categories/{id} (admin).
+  Future<Category> saveCategory(String nom, {int? id}) async {
+    final json = await requestJson(
+      () => id == null
+          ? _dio.post<Object?>('/categories', data: {'nom': nom})
+          : _dio.patch<Object?>('/categories/$id', data: {'nom': nom}),
+    );
+    return parseApi(() => Category.fromJson(json.requireMap('data')));
+  }
+
+  /// DELETE /categories/{id} : refusé (409) si elle contient des plats.
+  Future<void> deleteCategory(int id) =>
+      requestVoid(() => _dio.delete<Object?>('/categories/$id'));
+
+  /// POST /menu-items (sans [id]) ou PATCH /menu-items/{id} (admin).
+  Future<MenuItem> saveMenuItem(MenuItemInput input, {int? id}) async {
+    final json = await requestJson(
+      () => id == null
+          ? _dio.post<Object?>('/menu-items', data: input.toJson())
+          : _dio.patch<Object?>('/menu-items/$id', data: input.toJson()),
+    );
+    return parseApi(() => MenuItem.fromJson(json.requireMap('data')));
+  }
+
+  /// DELETE /menu-items/{id} : refusé (409) si le plat figure dans une
+  /// commande (on le rend alors indisponible).
+  Future<void> deleteMenuItem(int id) =>
+      requestVoid(() => _dio.delete<Object?>('/menu-items/$id'));
+}
+
+/// Ce que l'administration saisit pour créer ou modifier un plat.
+class MenuItemInput {
+  const MenuItemInput({
+    required this.categoryId,
+    required this.nom,
+    required this.priceInCents,
+    required this.disponible,
+    this.description,
+  });
+
+  final int categoryId;
+  final String nom;
+  final String? description;
+
+  /// Le prix en centimes (1250 pour 12,50) : pas d'erreur d'arrondi.
+  final int priceInCents;
+  final bool disponible;
+
+  Map<String, Object?> toJson() => {
+    'category_id': categoryId,
+    'nom': nom,
+    'description': description,
+    'prix': priceInCents / 100,
+    'disponible': disponible,
+  };
 }
 
 final menuRepositoryProvider = Provider<MenuRepository>(

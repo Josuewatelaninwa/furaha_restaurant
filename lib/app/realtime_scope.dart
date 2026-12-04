@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/router.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
+import 'package:furaha_restaurant/features/admin/data/stats_repository.dart';
 import 'package:furaha_restaurant/features/appels/data/service_calls_repository.dart';
 import 'package:furaha_restaurant/features/appels/domain/service_call.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
@@ -145,7 +146,9 @@ class RealtimeScope extends ConsumerWidget {
         ..invalidate(ordersListProvider)
         ..invalidate(pendingQrOrdersCountProvider)
         ..invalidate(servedOrdersCountProvider)
-        ..invalidate(tablesProvider);
+        ..invalidate(tablesProvider)
+        // Le bilan de l'administration (rechargé seulement s'il est affiché).
+        ..invalidate(dashboardProvider);
       _updateDetail(ref, event);
     }
     if (callsChanged) {
