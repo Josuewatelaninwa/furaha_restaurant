@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furaha_restaurant/app/app.dart';
-import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/riverpod_retry.dart';
+import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fakes.dart';
@@ -57,8 +57,16 @@ void main() {
   });
 
   testWidgets('connexion puis déconnexion', (tester) async {
-    server.on('POST', '/login', FakeResponse(200, loginJson(role: 'caissier')));
-    server.on('POST', '/logout', const FakeResponse(204));
+    server
+      ..on('POST', '/login', FakeResponse(200, loginJson()))
+      ..on('POST', '/logout', const FakeResponse(204))
+      ..on(
+        'GET',
+        '/tables',
+        FakeResponse(200, {
+          'data': [tableJson()],
+        }),
+      );
     await pumpApp(tester);
     await tester.pumpAndSettle();
 
@@ -73,14 +81,14 @@ void main() {
     await tapText(tester, 'Se connecter');
     await tester.pumpAndSettle();
 
-    // Le caissier arrive dans l'espace Caisse, avec son nom.
-    expect(find.text('ESPACE CAISSE'), findsOneWidget);
-    expect(
-      find.textContaining('Amani Test', findRichText: true),
-      findsOneWidget,
-    );
+    // Le serveur arrive sur le plan de salle.
+    expect(find.text('Table 1'), findsOneWidget);
     expect(storage.session?.token, 'token-test');
 
+    // Mon compte : son nom, puis la déconnexion.
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amani Test'), findsOneWidget);
     await tapText(tester, 'Se déconnecter');
     await tester.pumpAndSettle();
 
@@ -93,15 +101,17 @@ void main() {
     tester,
   ) async {
     storage.session = validSession;
-    server.on(
-      'GET',
-      '/me',
-      FakeResponse(200, {'data': userJson(role: 'admin')}),
-    );
+    server
+      ..on(
+        'GET',
+        '/me',
+        FakeResponse(200, {'data': userJson(role: 'cuisinier')}),
+      )
+      ..on('GET', '/orders', FakeResponse(200, pageJson(const [])));
     await pumpApp(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('ESPACE ADMINISTRATION'), findsOneWidget);
+    expect(find.text('File de la cuisine'), findsOneWidget);
   });
 
   testWidgets('serveur injoignable au démarrage : message, puis Réessayer', (
@@ -143,20 +153,26 @@ void main() {
     tester,
   ) async {
     storage.session = validSession;
-    server.on(
-      'GET',
-      '/me',
-      FakeResponse(200, {'data': userJson(role: 'caissier')}),
-    );
+    server
+      ..on('GET', '/me', FakeResponse(200, {'data': userJson()}))
+      ..on(
+        'GET',
+        '/tables',
+        FakeResponse(200, {
+          'data': [tableJson()],
+        }),
+      );
     await pumpApp(tester);
     await tester.pumpAndSettle();
 
     Brightness currentBrightness() =>
-        Theme.of(tester.element(find.byType(RoleHomePlaceholder))).brightness;
+        Theme.of(tester.element(find.byType(TablesScreen))).brightness;
 
     // Par défaut, l'app suit le téléphone (clair dans les tests).
     expect(currentBrightness(), Brightness.light);
 
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
     await tapText(tester, 'Sombre');
     await tester.pumpAndSettle();
 

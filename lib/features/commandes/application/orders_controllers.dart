@@ -146,3 +146,15 @@ final pendingQrOrdersCountProvider = FutureProvider.autoDispose<int>(
               ))
           .total,
 );
+
+/// Nombre de commandes servies, donc à encaisser (pastille de la caisse).
+final servedOrdersCountProvider = FutureProvider.autoDispose<int>(
+  (ref) async =>
+      (await ref
+              .watch(ordersRepositoryProvider)
+              .list(
+                const OrdersQuery(statuses: [OrderStatus.servie]),
+                perPage: 1,
+              ))
+          .total,
+);

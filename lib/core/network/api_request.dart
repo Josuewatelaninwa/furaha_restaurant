@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
@@ -33,6 +36,45 @@ Future<void> requestVoid(Future<Response<Object?>> Function() request) async {
     await request();
   } on DioException catch (error) {
     throw ApiException.fromDio(error);
+  }
+}
+
+/// Télécharge un fichier (un PDF par exemple) et renvoie ses octets.
+///
+/// En cas d'erreur, le serveur répond en JSON (`{message}`), mais dio l'a
+/// reçu en octets : on le relit en JSON pour garder le message de l'API.
+Future<Uint8List> requestBytes(
+  Future<Response<List<int>>> Function() request,
+) async {
+  try {
+    final response = await request();
+    final data = response.data;
+    if (data == null || data.isEmpty) {
+      throw unexpectedResponse;
+    }
+    return Uint8List.fromList(data);
+  } on DioException catch (error) {
+    throw ApiException.fromDio(_withJsonBody(error));
+  }
+}
+
+DioException _withJsonBody(DioException error) {
+  final response = error.response;
+  final data = response?.data;
+  if (response == null || data is! List<int>) {
+    return error;
+  }
+  try {
+    return error.copyWith(
+      response: Response<Object?>(
+        requestOptions: response.requestOptions,
+        statusCode: response.statusCode,
+        headers: response.headers,
+        data: jsonDecode(utf8.decode(data)),
+      ),
+    );
+  } on FormatException {
+    return error;
   }
 }
 

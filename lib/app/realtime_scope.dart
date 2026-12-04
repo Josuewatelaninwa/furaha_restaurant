@@ -30,6 +30,7 @@ class RealtimeNotice {
 /// - serveur et admin : nouvelle commande passée par QR code, à valider ;
 /// - serveur : une de ses commandes est prête ;
 /// - cuisine : une commande arrive en cuisine ;
+/// - caisse : une commande servie est à encaisser ;
 /// - serveur, caisse et admin : une table appelle ou demande l'addition.
 RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
   final role = user.role;
@@ -58,6 +59,11 @@ RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
           role == UserRole.serveur &&
           order.serveurId == user.id) {
         return RealtimeNotice('Commande prête · ${order.title}', route: route);
+      }
+      if (!created &&
+          order.statut == OrderStatus.servie &&
+          role == UserRole.caissier) {
+        return RealtimeNotice('À encaisser · ${order.title}', route: route);
       }
       if (order.statut == OrderStatus.enAttente &&
           role == UserRole.cuisinier &&
@@ -138,6 +144,7 @@ class RealtimeScope extends ConsumerWidget {
       ref
         ..invalidate(ordersListProvider)
         ..invalidate(pendingQrOrdersCountProvider)
+        ..invalidate(servedOrdersCountProvider)
         ..invalidate(tablesProvider);
       _updateDetail(ref, event);
     }

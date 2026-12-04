@@ -23,9 +23,23 @@ enum OrdersFilter {
   servies('Servies', [OrderStatus.servie]),
   payees('Payées', [OrderStatus.payee]),
   annulees('Annulées', [OrderStatus.annulee]),
+  aEncaisser('À encaisser', [OrderStatus.servie]),
   toutes('Toutes', []);
 
   const OrdersFilter(this.label, this.statuses);
+
+  /// Filtres de l'espace Service en salle.
+  static const forService = [
+    enCours,
+    aValider,
+    servies,
+    payees,
+    annulees,
+    toutes,
+  ];
+
+  /// Filtres de l'espace Caisse.
+  static const forCaisse = [aEncaisser, payees, toutes];
 
   final String label;
   final List<OrderStatus> statuses;
@@ -36,16 +50,23 @@ enum OrdersFilter {
 /// La liste des commandes. Pour un serveur, l'API ne renvoie que ses
 /// propres commandes et celles passées par QR code (à valider).
 class OrdersScreen extends ConsumerStatefulWidget {
-  const OrdersScreen({super.key, this.title = 'Mes commandes'});
+  const OrdersScreen({
+    super.key,
+    this.title = 'Mes commandes',
+    this.filters = OrdersFilter.forService,
+  });
 
   final String title;
+
+  /// Les filtres proposés ; le premier est choisi à l'ouverture.
+  final List<OrdersFilter> filters;
 
   @override
   ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
 }
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
-  var _filter = OrdersFilter.enCours;
+  late var _filter = widget.filters.first;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +87,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
-                for (final filter in OrdersFilter.values)
+                for (final filter in widget.filters)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
