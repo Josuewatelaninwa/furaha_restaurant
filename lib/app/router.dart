@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
-import 'package:furaha_restaurant/app/shells/space_shell.dart';
+import 'package:furaha_restaurant/app/shells/serveur_shell.dart';
 import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
+import 'package:furaha_restaurant/features/appels/presentation/service_calls_screen.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/auth/presentation/login_screen.dart';
@@ -82,26 +83,13 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// L'espace Service en salle : deux onglets (Tables, Commandes). La prise
-/// de commande et le détail s'ouvrent par-dessus, sans les onglets.
+/// L'espace Service en salle : trois onglets (Tables, Commandes, Appels).
+/// La prise de commande et le détail s'ouvrent par-dessus, sans les onglets.
 RouteBase _serviceSpace(GlobalKey<NavigatorState> rootKey) {
   const role = UserRole.serveur;
   return StatefulShellRoute.indexedStack(
-    builder: (context, state, navigationShell) => SpaceShell(
-      navigationShell: navigationShell,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.table_restaurant_outlined),
-          selectedIcon: Icon(Icons.table_restaurant),
-          label: 'Tables',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long),
-          label: 'Commandes',
-        ),
-      ],
-    ),
+    builder: (context, state, navigationShell) =>
+        ServeurShell(navigationShell: navigationShell),
     branches: [
       StatefulShellBranch(
         routes: [
@@ -118,6 +106,14 @@ RouteBase _serviceSpace(GlobalKey<NavigatorState> rootKey) {
             path: AppRoutes.orders(role),
             builder: (_, _) => const OrdersScreen(),
             routes: [orderDetailRoute(rootKey, role)],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.calls(role),
+            builder: (_, _) => const ServiceCallsScreen(),
           ),
         ],
       ),

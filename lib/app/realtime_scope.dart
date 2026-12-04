@@ -1,0 +1,236 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/app/router.dart';
+import 'package:furaha_restaurant/core/network/json_reader.dart';
+import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
+import 'package:furaha_restaurant/features/appels/data/service_calls_repository.dart';
+import 'package:furaha_restaurant/features/appels/domain/service_call.dart';
+import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
+import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
+import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Une notification à montrer au membre du personnel.
+class RealtimeNotice {
+  const RealtimeNotice(this.message, {this.route});
+
+  final String message;
+
+  /// Écran à ouvrir avec le bouton « Voir » (aucun bouton si `null`).
+  final String? route;
+}
+
+/// Décide si un message temps réel mérite une notification pour [user].
+///
+/// Fonction « pure » (ni réseau ni écran), testée à part :
+/// - serveur et admin : nouvelle commande passée par QR code, à valider ;
+/// - serveur : une de ses commandes est prête ;
+/// - cuisine : une commande arrive en cuisine ;
+/// - serveur, caisse et admin : une table appelle ou demande l'addition.
+RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
+  final role = user.role;
+  switch (event.name) {
+    case 'commande.creee' || 'commande.statut-modifie':
+      final order = _tryParse(
+        () => Order.fromJson(event.data.requireMap('commande')),
+      );
+      if (order == null) {
+        return null;
+      }
+      final route = AppRoutes.rolesWithOrders.contains(role)
+          ? AppRoutes.order(role, order.id)
+          : null;
+      final created = event.name == 'commande.creee';
+      if (created &&
+          order.statut == OrderStatus.aValider &&
+          (role == UserRole.serveur || role == UserRole.admin)) {
+        return RealtimeNotice(
+          'Nouvelle commande par QR code · ${order.title}',
+          route: route,
+        );
+      }
+      if (!created &&
+          order.statut == OrderStatus.prete &&
+          role == UserRole.serveur &&
+          order.serveurId == user.id) {
+        return RealtimeNotice('Commande prête · ${order.title}', route: route);
+      }
+      if (order.statut == OrderStatus.enAttente &&
+          role == UserRole.cuisinier &&
+          (created ||
+              event.data['ancien_statut'] == OrderStatus.aValider.apiValue)) {
+        return RealtimeNotice(
+          'Nouvelle commande en cuisine · ${order.title}',
+          route: route,
+        );
+      }
+      return null;
+    case 'appel.cree':
+      final call = _tryParse(
+        () => ServiceCall.fromJson(event.data.requireMap('appel')),
+      );
+      if (call == null || role == UserRole.cuisinier) {
+        return null;
+      }
+      return RealtimeNotice(
+        call.notice,
+        route: AppRoutes.rolesWithCalls.contains(role)
+            ? AppRoutes.calls(role)
+            : null,
+      );
+    default:
+      return null;
+  }
+}
+
+T? _tryParse<T>(T Function() parse) {
+  try {
+    return parse();
+  } on FormatException {
+    return null;
+  }
+}
+
+/// Écoute le temps réel pour toute l'app : met à jour les listes et
+/// affiche les notifications.
+///
+/// Placé au-dessus de toutes les pages (MaterialApp.builder) : il reste
+/// actif quel que soit l'écran ouvert.
+class RealtimeScope extends ConsumerWidget {
+  const RealtimeScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(realtimeEventsProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        _onEvent(context, ref, value);
+      }
+    });
+    return child;
+  }
+
+  void _onEvent(BuildContext context, WidgetRef ref, RealtimeEvent event) {
+    final user = ref.read(currentUserProvider);
+    if (user == null) {
+      return;
+    }
+    _refresh(ref, event);
+    final notice = noticeFor(event, user);
+    if (notice != null) {
+      _show(context, ref, notice);
+    }
+  }
+
+  /// Recharge ce que le message rend obsolète.
+  static void _refresh(WidgetRef ref, RealtimeEvent event) {
+    final name = event.name;
+    final ordersChanged =
+        name.startsWith('commande.') || name == RealtimeEvent.reconnectedName;
+    final callsChanged =
+        name.startsWith('appel.') || name == RealtimeEvent.reconnectedName;
+    if (ordersChanged) {
+      ref
+        ..invalidate(ordersListProvider)
+        ..invalidate(pendingQrOrdersCountProvider)
+        ..invalidate(tablesProvider);
+      _updateDetail(ref, event);
+    }
+    if (callsChanged) {
+      ref
+        ..invalidate(serviceCallsProvider)
+        ..invalidate(pendingCallsCountProvider);
+    }
+  }
+
+  /// Le détail ouvert d'une commande se met à jour sans nouvel appel.
+  static void _updateDetail(WidgetRef ref, RealtimeEvent event) {
+    if (event.name == 'commande.supprimee') {
+      final id = event.data['commande_id'];
+      if (id is int && ref.read(orderDetailProvider(id).exists)) {
+        ref.invalidate(orderDetailProvider(id));
+      }
+      return;
+    }
+    final json = event.data['commande'];
+    if (json is! Map<String, dynamic>) {
+      if (event.name == RealtimeEvent.reconnectedName) {
+        ref.invalidate(orderDetailProvider);
+      }
+      return;
+    }
+    final order = _tryParse(() => Order.fromJson(json));
+    if (order != null && ref.read(orderDetailProvider(order.id).exists)) {
+      ref.read(orderDetailProvider(order.id).notifier).replace(order);
+    }
+  }
+
+  static void _show(
+    BuildContext context,
+    WidgetRef ref,
+    RealtimeNotice notice,
+  ) {
+    final route = notice.route;
+    final router = ref.read(routerProvider);
+    unawaited(HapticFeedback.mediumImpact());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(notice.message),
+        duration: const Duration(seconds: 6),
+        // Avec un bouton, un message resterait affiché par défaut : on le
+        // laisse disparaître seul, comme les autres.
+        persist: false,
+        action: route == null
+            ? null
+            : SnackBarAction(
+                label: 'Voir',
+                onPressed: () => router.push(route),
+              ),
+      ),
+    );
+  }
+}
+
+/// Bandeau discret affiché quand la connexion temps réel est perdue.
+class RealtimeStatusBanner extends ConsumerWidget {
+  const RealtimeStatusBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(realtimeStatusProvider).value;
+    if (status != RealtimeStatus.offline) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.wifi_off,
+              size: 18,
+              color: theme.colorScheme.onErrorContainer,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Temps réel interrompu, reconnexion en cours. Tirez une liste '
+                'vers le bas pour l’actualiser.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

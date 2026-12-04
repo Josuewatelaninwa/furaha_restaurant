@@ -50,3 +50,4 @@ app.*.map.json
 # Réglages locaux de développement (adresse du serveur sur votre réseau).
 # Copiez config/dev.example.json en config/dev.json, puis adaptez-le.
 /config/dev.json
+/config/web.json

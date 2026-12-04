@@ -26,9 +26,23 @@ L'app ne contient aucune adresse de serveur en dur : elle la reçoit au lancemen
 | Variable | Exemple | Rôle | Étape |
 |---|---|---|---|
 | `API_BASE_URL` | `http://10.0.2.2:8000/api/v1` | adresse de l'API | F1 |
-| `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`, `REVERB_APP_KEY` | à venir | temps réel (clé publique uniquement, jamais le secret) | F3 |
+| `REVERB_APP_KEY` | valeur de `REVERB_APP_KEY` du backend | clé **publique** de Reverb ; jamais `REVERB_APP_SECRET` | F3 |
+| `REVERB_HOST` | `10.0.2.2` | hôte du serveur Reverb (par défaut : celui de l'API) | F3 |
+| `REVERB_PORT` | `8080` | port de Reverb (8080 par défaut) | F3 |
+| `REVERB_SCHEME` | `ws` | `ws` en développement, `wss` en production | F3 |
 
-Sans `API_BASE_URL`, l'app affiche un écran qui explique quoi faire.
+Sans `API_BASE_URL`, l'app affiche un écran qui explique quoi faire. Sans `REVERB_APP_KEY`, l'app fonctionne sans temps réel : les listes se mettent à jour en les tirant vers le bas.
+
+### Temps réel
+
+1. Démarrez Reverb dans le dossier du backend, en écoutant sur toutes les interfaces :
+   ```
+   php artisan reverb:start --host=0.0.0.0 --port=8080
+   ```
+2. Copiez la valeur de `REVERB_APP_KEY` (la clé publique) du `.env` du backend dans `config/dev.json`. Pour Chrome, faites de même dans `config/web.json` (modèle : `config/web.example.json`), puis lancez « Furaha (Chrome + temps réel) ».
+3. Sur un vrai téléphone, autorisez aussi le port 8080 dans le pare-feu Windows.
+
+Sans connexion temps réel, un bandeau l'indique en bas de l'écran ; l'app se reconnecte seule, puis recharge les listes.
 
 ## Lancer l'app
 
@@ -81,7 +95,7 @@ Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi cho
 |---|---|---|---|
 | F1 | Socle : configuration, connexion, session, thème | `etape-f1-socle` | fusionnée |
 | F2 | Service en salle : tables, menu, prise de commande | `etape-f2-serveur` | fusionnée |
-| F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` | à venir |
+| F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` | fusionnée |
 | F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | à venir |
 | F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | à venir |
 | F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | à venir |

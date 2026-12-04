@@ -212,11 +212,19 @@ void main() {
 
     await tap(tester, find.text('Commandes'));
     expect(find.text('Prête'), findsOneWidget);
-    expect(server.requestsTo('GET', '/orders').single.queryParameters, {
-      'statut': 'a_valider,en_attente,en_preparation,prete',
-      'page': 1,
-      'per_page': 20,
-    });
+    // La liste (la pastille de l'onglet fait aussi sa propre requête).
+    expect(
+      server
+          .requestsTo('GET', '/orders')
+          .map((request) => request.queryParameters),
+      anyElement(
+        equals({
+          'statut': 'a_valider,en_attente,en_preparation,prete',
+          'page': 1,
+          'per_page': 20,
+        }),
+      ),
+    );
 
     await tap(tester, find.text('Table 1'));
     await tap(tester, find.text('Marquer comme servie'));

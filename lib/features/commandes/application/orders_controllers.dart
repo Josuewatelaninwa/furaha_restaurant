@@ -126,3 +126,16 @@ class OrderDetailController extends AsyncNotifier<Order> {
 
 final orderDetailProvider = AsyncNotifierProvider.autoDispose
     .family<OrderDetailController, Order, int>(OrderDetailController.new);
+
+/// Nombre de commandes passées par QR code qui attendent d'être validées,
+/// pour la pastille de l'onglet « Commandes ».
+final pendingQrOrdersCountProvider = FutureProvider.autoDispose<int>(
+  (ref) async =>
+      (await ref
+              .watch(ordersRepositoryProvider)
+              .list(
+                const OrdersQuery(statuses: [OrderStatus.aValider]),
+                perPage: 1,
+              ))
+          .total,
+);

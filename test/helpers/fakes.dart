@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
+import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,13 +179,40 @@ List<Override> testOverrides({
   required FakeTokenStorage storage,
   FakeThemeModeStore? themeStore,
   AppConfig config = testConfig,
+  FakeRealtimeClient? realtime,
 }) => [
   appConfigProvider.overrideWithValue(config),
   httpClientAdapterProvider.overrideWithValue(server),
   tokenStorageProvider.overrideWithValue(storage),
   themeModeStoreProvider.overrideWithValue(themeStore ?? FakeThemeModeStore()),
   clockProvider.overrideWithValue(() => testNow),
+  // Jamais de vraie connexion WebSocket dans les tests.
+  realtimeClientFactoryProvider.overrideWithValue((_) => realtime),
 ];
+
+/// Faux client temps réel : le test envoie lui-même les messages.
+class FakeRealtimeClient implements RealtimeClient {
+  final _events = StreamController<RealtimeEvent>.broadcast();
+  final _status = StreamController<RealtimeStatus>.broadcast();
+  var disposed = false;
+
+  /// Simule un message du serveur Reverb.
+  void emit(String name, Map<String, dynamic> data) =>
+      _events.add(RealtimeEvent(name: name, data: data));
+
+  void emitReconnected() => _events.add(RealtimeEvent.reconnected());
+
+  void setStatus(RealtimeStatus status) => _status.add(status);
+
+  @override
+  Stream<RealtimeEvent> get events => _events.stream;
+
+  @override
+  Stream<RealtimeStatus> get status => _status.stream;
+
+  @override
+  void dispose() => disposed = true;
+}
 
 // --- Données de l'API pour l'espace Service en salle -----------------------
 
@@ -284,4 +313,21 @@ Map<String, dynamic> pageJson(
     'per_page': 20,
     'total': data.length,
   },
+};
+
+/// Appel d'une table au format de l'API.
+Map<String, dynamic> serviceCallJson({
+  int id = 1,
+  String type = 'serveur',
+  String statut = 'en_attente',
+  int tableNumero = 3,
+  String? traiteParNom,
+}) => {
+  'id': id,
+  'type': type,
+  'statut': statut,
+  'table': {'id': tableNumero, 'numero': tableNumero},
+  'traite_par': traiteParNom == null ? null : {'id': 1, 'nom': traiteParNom},
+  'created_at': '2026-12-03T08:55:00.000000Z',
+  'traite_at': statut == 'traite' ? '2026-12-03T08:58:00.000000Z' : null,
 };

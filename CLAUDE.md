@@ -23,6 +23,7 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 ## Avancement
 - F1 Socle : fusionnée dans main (branche etape-f1-socle).
 - F2 Service en salle : fusionnée dans main (branche etape-f2-serveur). Onglets Tables et Commandes (SpaceShell), prise de commande (OrderEditorScreen : menu, panier, notes, à emporter), détail avec actions selon le rôle (OrderStatus.nextFor), modification des plats d'une commande en attente. Montants affichés sans devise en attendant la demande n° 2.
+- F3 Commandes QR et appels : fusionnée dans main (branche etape-f3-qr-appels). Temps réel (lib/core/realtime : PusherRealtimeClient, DioChannelAuthorizationDelegate, realtimeEventsProvider), RealtimeScope dans MaterialApp.builder (rafraîchit les listes, met à jour le détail ouvert, notifications avec « Voir »), onglet Appels (ServiceCallsScreen), filtre « À valider », pastilles (pendingQrOrdersCountProvider, pendingCallsCountProvider), bandeau si connexion perdue. À compléter à chaque étape : AppRoutes.rolesWithOrders et rolesWithCalls.
 - Mettre cette section à jour à la fin de chaque étape.
 
 ## Git (confié à Claude depuis le 4 décembre 2026)
@@ -40,9 +41,9 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 
 ## Décisions prises
 - Gestion d'état : Riverpod (flutter_riverpod 3), sans génération de code.
-- Paquets installés en F1 : flutter_riverpod, dio, flutter_secure_storage, go_router, shared_preferences. intl n'a pas été retenu (formatters écrits à la main dans lib/core/format). Prévu : dart_pusher_channels (F3), soumis à la règle 4.
+- Paquets installés en F1 : flutter_riverpod, dio, flutter_secure_storage, go_router, shared_preferences. intl n'a pas été retenu (formatters écrits à la main dans lib/core/format). Installé en F3 : dart_pusher_channels ^1.3.1 (client Pusher en Dart pur, compatible web).
 - Nom affiché : « Furaha Restaurant ». Identifiant Android : com.furaha.restaurant (applicationId et namespace), définitif une fois l'app publiée.
-- Configuration par --dart-define, jamais d'adresse IP en dur : fichier config/dev.json (non versionné, modèle config/dev.example.json). API_BASE_URL dès F1 ; REVERB_HOST, REVERB_PORT, REVERB_SCHEME, REVERB_APP_KEY (clé publique) en F3.
+- Configuration par --dart-define, jamais d'adresse IP en dur : fichier config/dev.json (non versionné, modèle config/dev.example.json). API_BASE_URL dès F1 ; REVERB_HOST (par défaut l'hôte de l'API), REVERB_PORT (8080), REVERB_SCHEME (ws, ou http/https/wss), REVERB_APP_KEY (clé publique, recopiée par Josué : Claude ne lit pas le .env) en F3. Sans REVERB_APP_KEY, pas de temps réel. Chrome : config/web.json (modèle config/web.example.json), lancement « Furaha (Chrome + temps réel) ».
 - HTTP non chiffré autorisé seulement en debug : android/app/src/debug/AndroidManifest.xml pointe vers res/xml/network_security_config.xml (l'attribut usesCleartextTraffic est déprécié à partir d'Android 17). La release passera en HTTPS.
 - Structure : lib/app (navigation, thème, widgets de la marque), lib/core (client API, stockage du token, configuration, temps réel), lib/features/<domaine> (auth, tables, commandes, cuisine, caisse, appels, admin), chacun découpé en domain / data / application / presentation ; test/ rangé comme lib/.
 - Session : token Sanctum chiffré (flutter_secure_storage, android:allowBackup="false"). Un 401 sur une requête qui portait un token ramène à la connexion avec « Votre session a expiré. Reconnectez-vous. ». Une coupure réseau ne déconnecte jamais.

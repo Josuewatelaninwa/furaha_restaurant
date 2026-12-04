@@ -1,3 +1,4 @@
+import 'package:furaha_restaurant/app/realtime_scope.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,14 +21,21 @@ class SpaceShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        destinations: destinations,
-        // Toucher l'onglet déjà ouvert ramène à son premier écran.
-        onDestinationSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Visible seulement si la connexion temps réel est perdue.
+          const RealtimeStatusBanner(),
+          NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            destinations: destinations,
+            // Toucher l'onglet déjà ouvert ramène à son premier écran.
+            onDestinationSelected: (index) => navigationShell.goBranch(
+              index,
+              initialLocation: index == navigationShell.currentIndex,
+            ),
+          ),
+        ],
       ),
     );
   }
