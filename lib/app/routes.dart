@@ -41,6 +41,22 @@ abstract final class AppRoutes {
     queryParameters: {'table': '$tableId', 'numero': '$numero'},
   ).toString();
 
+  /// Encaissement d'une commande (caisse, administration).
+  static String payOrder(UserRole role, int id) =>
+      '${order(role, id)}/encaisser';
+
+  /// Reçu PDF d'une commande payée.
+  static String receipt(UserRole role, int id) => '${order(role, id)}/recu';
+
+  /// Journal de caisse.
+  static String journal(UserRole role) => '${homeFor(role)}/journal';
+
+  /// Rapport de caisse PDF d'une période (dates AAAA-MM-JJ).
+  static String cashReport(UserRole role, (String, String) range) => Uri(
+    path: '${journal(role)}/rapport',
+    queryParameters: {'du': range.$1, 'au': range.$2},
+  ).toString();
+
   /// Disponibilité des plats (cuisine, administration).
   static String menu(UserRole role) => '${homeFor(role)}/menu';
 
@@ -49,10 +65,14 @@ abstract final class AppRoutes {
 
   /// Espaces qui ont déjà la liste et le détail des commandes : seuls eux
   /// proposent « Voir » dans les notifications. Complété à chaque étape.
-  static const rolesWithOrders = {UserRole.serveur, UserRole.cuisinier};
+  static const rolesWithOrders = {
+    UserRole.serveur,
+    UserRole.cuisinier,
+    UserRole.caissier,
+  };
 
   /// Espaces qui ont déjà l'écran des appels.
-  static const rolesWithCalls = {UserRole.serveur};
+  static const rolesWithCalls = {UserRole.serveur, UserRole.caissier};
 
   /// Nouvelle commande à emporter.
   static String newTakeawayOrder(UserRole role) =>

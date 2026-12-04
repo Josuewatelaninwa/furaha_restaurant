@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
+import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
@@ -159,6 +160,17 @@ class FakeServer implements HttpClientAdapter {
         reason: 'Faux serveur injoignable',
       );
     }
+    final body = response.body;
+    if (body is Uint8List) {
+      // Un fichier (PDF) : renvoyé tel quel.
+      return ResponseBody.fromBytes(
+        body,
+        response.statusCode,
+        headers: {
+          Headers.contentTypeHeader: ['application/pdf'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       jsonEncode(response.body ?? const <String, dynamic>{}),
       response.statusCode,
@@ -180,6 +192,7 @@ List<Override> testOverrides({
   FakeThemeModeStore? themeStore,
   AppConfig config = testConfig,
   FakeRealtimeClient? realtime,
+  FakePdfTools? pdfTools,
 }) => [
   appConfigProvider.overrideWithValue(config),
   httpClientAdapterProvider.overrideWithValue(server),
@@ -188,7 +201,40 @@ List<Override> testOverrides({
   clockProvider.overrideWithValue(() => testNow),
   // Jamais de vraie connexion WebSocket dans les tests.
   realtimeClientFactoryProvider.overrideWithValue((_) => realtime),
+  // Ni impression ni partage réels dans les tests.
+  pdfToolsProvider.overrideWithValue(pdfTools ?? FakePdfTools()),
 ];
+
+/// Une image PNG de 1 × 1 pixel (pour simuler une page de PDF).
+final onePixelPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
+/// Un faux PDF : le contenu importe peu, les outils PDF sont simulés.
+final fakePdf = Uint8List.fromList(utf8.encode('%PDF-1.4 faux document'));
+
+/// Faux outils PDF : notent ce qu'on leur demande.
+class FakePdfTools implements PdfTools {
+  final rasterized = <Uint8List>[];
+  final printed = <String>[];
+  final shared = <String>[];
+
+  @override
+  Future<List<Uint8List>> rasterize(Uint8List document) async {
+    rasterized.add(document);
+    return [onePixelPng];
+  }
+
+  @override
+  Future<void> printDocument(
+    Uint8List document, {
+    required String name,
+  }) async => printed.add(name);
+
+  @override
+  Future<void> share(Uint8List document, {required String filename}) async =>
+      shared.add(filename);
+}
 
 /// Faux client temps réel : le test envoie lui-même les messages.
 class FakeRealtimeClient implements RealtimeClient {
@@ -330,4 +376,21 @@ Map<String, dynamic> serviceCallJson({
   'traite_par': traiteParNom == null ? null : {'id': 1, 'nom': traiteParNom},
   'created_at': '2026-12-03T08:55:00.000000Z',
   'traite_at': statut == 'traite' ? '2026-12-03T08:58:00.000000Z' : null,
+};
+
+/// Paiement au format de l'API (POST /orders/{id}/payments).
+Map<String, dynamic> paymentJson({
+  int id = 1,
+  int orderId = 10,
+  num montant = 25,
+  String mode = 'especes',
+  num? rendu,
+}) => {
+  'id': id,
+  'order_id': orderId,
+  'montant': montant,
+  'mode': mode,
+  'caissier': {'id': 2, 'nom': 'Bahati Caisse'},
+  'paid_at': '2026-12-03T09:00:00.000000Z',
+  'rendu': ?rendu,
 };

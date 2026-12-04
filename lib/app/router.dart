@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
+import 'package:furaha_restaurant/app/shells/caisse_shell.dart';
 import 'package:furaha_restaurant/app/shells/serveur_shell.dart';
 import 'package:furaha_restaurant/app/shells/space_shell.dart';
+import 'package:furaha_restaurant/app/widgets/pdf_viewer_screen.dart';
+import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
 import 'package:furaha_restaurant/features/appels/presentation/service_calls_screen.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/auth/presentation/login_screen.dart';
 import 'package:furaha_restaurant/features/auth/presentation/splash_screen.dart';
+import 'package:furaha_restaurant/features/caisse/data/caisse_repository.dart';
+import 'package:furaha_restaurant/features/caisse/presentation/cash_journal_screen.dart';
+import 'package:furaha_restaurant/features/caisse/presentation/payment_screen.dart';
 import 'package:furaha_restaurant/features/commandes/presentation/order_detail_screen.dart';
 import 'package:furaha_restaurant/features/commandes/presentation/order_editor_screen.dart';
 import 'package:furaha_restaurant/features/commandes/presentation/orders_screen.dart';
@@ -72,12 +78,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, _) => AppRoutes.orders(UserRole.cuisinier),
       ),
       _kitchenSpace(rootKey),
-      // Espaces dont les écrans arrivent aux étapes suivantes.
-      for (final role in [UserRole.caissier, UserRole.admin])
-        GoRoute(
-          path: AppRoutes.homeFor(role),
-          builder: (_, _) => RoleHomePlaceholder(role: role),
-        ),
+      // L'accueil de la caisse est la liste des commandes à encaisser.
+      GoRoute(
+        path: AppRoutes.caisse,
+        redirect: (_, _) => AppRoutes.orders(UserRole.caissier),
+      ),
+      _cashierSpace(rootKey),
+      // Espace dont les écrans arrivent à l'étape suivante.
+      GoRoute(
+        path: AppRoutes.admin,
+        builder: (_, _) => const RoleHomePlaceholder(role: UserRole.admin),
+      ),
     ],
   );
 
@@ -167,6 +178,62 @@ RouteBase _kitchenSpace(GlobalKey<NavigatorState> rootKey) {
   );
 }
 
+/// L'espace Caisse : commandes à encaisser, appels, journal de caisse.
+RouteBase _cashierSpace(GlobalKey<NavigatorState> rootKey) {
+  const role = UserRole.caissier;
+  return StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) =>
+        CaisseShell(navigationShell: navigationShell),
+    branches: [
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.orders(role),
+            builder: (_, _) => const OrdersScreen(
+              title: 'Caisse',
+              filters: OrdersFilter.forCaisse,
+            ),
+            routes: [orderDetailRoute(rootKey, role)],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.calls(role),
+            builder: (_, _) => const ServiceCallsScreen(),
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.journal(role),
+            builder: (_, _) => const CashJournalScreen(),
+            routes: [cashReportRoute(rootKey)],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// « rapport?du=2026-12-01&au=2026-12-03 » : le rapport de caisse en PDF.
+GoRoute cashReportRoute(GlobalKey<NavigatorState> rootKey) => GoRoute(
+  path: 'rapport',
+  parentNavigatorKey: rootKey,
+  builder: (_, state) {
+    final today = apiDate(DateTime.now());
+    final from = state.uri.queryParameters['du'] ?? today;
+    final to = state.uri.queryParameters['au'] ?? from;
+    return PdfViewerScreen(
+      title: 'Rapport de caisse',
+      filename: 'rapport-caisse-$from-$to.pdf',
+      document: cashReportProvider((from, to)),
+    );
+  },
+);
+
 /// « nouvelle-commande?table=3&numero=4 » ou « nouvelle-commande?emporter=1 ».
 /// Des paramètres incomplets ramènent à l'accueil de l'espace.
 GoRoute newOrderRoute(GlobalKey<NavigatorState> rootKey, UserRole role) =>
@@ -197,6 +264,23 @@ GoRoute orderDetailRoute(GlobalKey<NavigatorState> rootKey, UserRole role) =>
           parentNavigatorKey: rootKey,
           builder: (_, state) =>
               OrderEditorScreen(target: EditOrderItems(_orderId(state)!)),
+        ),
+        GoRoute(
+          path: 'encaisser',
+          parentNavigatorKey: rootKey,
+          builder: (_, state) => PaymentScreen(orderId: _orderId(state)!),
+        ),
+        GoRoute(
+          path: 'recu',
+          parentNavigatorKey: rootKey,
+          builder: (_, state) {
+            final id = _orderId(state)!;
+            return PdfViewerScreen(
+              title: 'Reçu n°$nbsp$id',
+              filename: 'recu-commande-$id.pdf',
+              document: receiptProvider(id),
+            );
+          },
         ),
       ],
     );

@@ -7,6 +7,7 @@ import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/caisse/domain/payment.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +52,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               _Items(order: order),
               const SizedBox(height: 16),
               _Timeline(order: order, now: now),
+              if (order.payments.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _Payments(order: order, now: now),
+              ],
               if (user != null) ..._actions(order, user.role),
             ],
           ),
@@ -66,7 +71,24 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         order.canEditItems &&
         (role == UserRole.serveur || role == UserRole.admin);
     final scheme = Theme.of(context).colorScheme;
+    final canCollect =
+        order.statut == OrderStatus.servie &&
+        (role == UserRole.caissier || role == UserRole.admin);
+    final canSeeReceipt =
+        order.statut == OrderStatus.payee && role != UserRole.cuisinier;
     final buttons = <Widget>[
+      if (canCollect)
+        FilledButton.icon(
+          onPressed: () => context.push(AppRoutes.payOrder(role, order.id)),
+          icon: const Icon(Icons.point_of_sale),
+          label: const Text('Encaisser'),
+        ),
+      if (canSeeReceipt)
+        OutlinedButton.icon(
+          onPressed: () => context.push(AppRoutes.receipt(role, order.id)),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: const Text('Voir le reçu'),
+        ),
       for (final status in next)
         if (status != OrderStatus.annulee)
           FilledButton(
@@ -375,6 +397,59 @@ class _Timeline extends StatelessWidget {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Les paiements déjà enregistrés sur la commande.
+class _Payments extends StatelessWidget {
+  const _Payments({required this.order, required this.now});
+
+  final Order order;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const KickerLabel('Paiements'),
+            const SizedBox(height: 8),
+            for (final payment in order.payments)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(PaymentMode.labelOf(payment.mode)),
+                          Text(
+                            [
+                              if (payment.paidAt case final date?)
+                                formatDateTime(date, now: now),
+                              ?payment.caissierNom,
+                            ].join(' · '),
+                            style: secondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(formatMoney(payment.montant)),
                   ],
                 ),
               ),
