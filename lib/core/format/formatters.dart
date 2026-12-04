@@ -15,8 +15,18 @@ final nbsp = String.fromCharCode(0x00A0);
 /// attendant, les montants s'affichent sans devise.
 String formatMoney(num amount, {String? currency}) {
   final cents = (amount * 100).round();
-  final digits = (cents.abs() ~/ 100).toString();
   final decimals = (cents.abs() % 100).toString().padLeft(2, '0');
+  final grouped = _groupThousands(cents.abs() ~/ 100);
+  final text = '${cents < 0 ? '-' : ''}$grouped,$decimals';
+  if (currency == null || currency.isEmpty) {
+    return text;
+  }
+  return '$text$nbsp$currency';
+}
+
+/// « 1234567 » → « 1 234 567 » (espaces insécables entre les milliers).
+String _groupThousands(int value) {
+  final digits = value.toString();
   final grouped = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) {
@@ -24,12 +34,49 @@ String formatMoney(num amount, {String? currency}) {
     }
     grouped.write(digits[i]);
   }
-  final text = '${cents < 0 ? '-' : ''}$grouped,$decimals';
-  if (currency == null || currency.isEmpty) {
-    return text;
-  }
-  return '$text$nbsp$currency';
+  return grouped.toString();
 }
+
+/// Nombre entier arrondi, milliers séparés : « 25 000 ».
+String formatInteger(num value) {
+  final rounded = value.round();
+  return '${rounded < 0 ? '-' : ''}${_groupThousands(rounded.abs())}';
+}
+
+/// Pourcentage à une décimale au plus : « 12,5 % », « 3 % » ; avec
+/// [signed], le signe + des hausses : « +12,5 % ».
+String formatPercent(num value, {bool signed = false}) {
+  final tenths = (value * 10).round();
+  final whole = tenths.abs() ~/ 10;
+  final decimal = tenths.abs() % 10;
+  final number = decimal == 0 ? '$whole' : '$whole,$decimal';
+  final sign = tenths < 0 ? '-' : (signed && tenths > 0 ? '+' : '');
+  return '$sign$number$nbsp%';
+}
+
+const _weekdays = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+const _months = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+/// Un jour, en court : « jeu. 3 déc. ».
+String formatDay(DateTime date) =>
+    '${_weekdays[date.weekday - 1]} ${date.day}$nbsp${_months[date.month - 1]}';
+
+/// Un nom entre guillemets français, avec les espaces insécables :
+/// « Boissons ».
+String quoted(String text) => '«$nbsp$text$nbsp»';
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
 

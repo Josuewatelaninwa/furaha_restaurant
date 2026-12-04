@@ -1,16 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/features/admin/presentation/menu_forms.dart';
+import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// La disponibilité des plats : la cuisine signale un plat épuisé, et les
 /// serveurs ne peuvent plus le commander (le menu QR le masque aussi).
+///
+/// Avec [editable] (administration), le même écran gère aussi le menu :
+/// nouveau plat, modification ou suppression d'un plat, catégories.
 class MenuAvailabilityScreen extends ConsumerStatefulWidget {
-  const MenuAvailabilityScreen({super.key});
+  const MenuAvailabilityScreen({super.key, this.editable = false});
+
+  /// Vrai pour l'administration : le menu se modifie depuis cet écran.
+  final bool editable;
 
   @override
   ConsumerState<MenuAvailabilityScreen> createState() =>
@@ -28,11 +38,29 @@ class _MenuAvailabilityScreenState
   @override
   Widget build(BuildContext context) {
     final menu = ref.watch(menuProvider);
+    final editable = widget.editable;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Disponibilité des plats'),
-        actions: const [AccountButton()],
+        title: Text(editable ? 'Menu' : 'Disponibilité des plats'),
+        actions: [
+          if (editable)
+            IconButton(
+              tooltip: 'Catégories',
+              icon: const Icon(Icons.category_outlined),
+              onPressed: () =>
+                  context.push(AppRoutes.categories(UserRole.admin)),
+            ),
+          const AccountButton(),
+        ],
       ),
+      floatingActionButton: switch (menu.value) {
+        final menu? when editable => FloatingActionButton.extended(
+          onPressed: () => _openForm(menu),
+          icon: const Icon(Icons.add),
+          label: const Text('Nouveau plat'),
+        ),
+        _ => null,
+      },
       body: AsyncValueView(
         value: menu,
         onRetry: () => ref.invalidate(menuProvider),
@@ -43,13 +71,17 @@ class _MenuAvailabilityScreenState
             return fresh;
           }),
           child: menu.items.isEmpty
-              ? const EmptyListView(
+              ? EmptyListView(
                   icon: Icons.restaurant_menu,
-                  message: 'Le menu est vide.',
+                  message: editable
+                      ? 'Le menu est vide. Créez une catégorie, puis un '
+                            'premier plat.'
+                      : 'Le menu est vide.',
                 )
               : ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  // En bas, de la place pour le bouton flottant.
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, editable ? 96 : 24),
                   children: [
                     for (final group in _groups(menu)) ...[
                       Padding(
@@ -59,7 +91,7 @@ class _MenuAvailabilityScreenState
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      for (final item in group.$2) _tile(item),
+                      for (final item in group.$2) _tile(item, menu),
                     ],
                   ],
                 ),
@@ -92,8 +124,26 @@ class _MenuAvailabilityScreenState
     ];
   }
 
-  Widget _tile(MenuItem item) {
+  Widget _tile(MenuItem item, Menu menu) {
     final available = _changed[item.id] ?? item.disponible;
+    final onChanged = _sending.contains(item.id)
+        ? null
+        : (bool value) => _setAvailability(item, value);
+    if (widget.editable) {
+      // Administration : toucher le plat ouvre son formulaire ;
+      // l'interrupteur garde son rôle (disponible ou épuisé).
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(item.nom),
+        subtitle: Text(
+          available
+              ? formatMoney(item.prix)
+              : '${formatMoney(item.prix)} · Épuisé',
+        ),
+        trailing: Switch(value: available, onChanged: onChanged),
+        onTap: () => _openForm(menu, item),
+      );
+    }
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(item.nom),
@@ -103,10 +153,26 @@ class _MenuAvailabilityScreenState
             : '${formatMoney(item.prix)} · Épuisé',
       ),
       value: available,
-      onChanged: _sending.contains(item.id)
-          ? null
-          : (value) => _setAvailability(item, value),
+      onChanged: onChanged,
     );
+  }
+
+  /// Formulaire d'un plat (nouveau si [item] est `null`), puis menu rechargé.
+  Future<void> _openForm(Menu menu, [MenuItem? item]) async {
+    if (menu.categories.isEmpty) {
+      showMessage(context, 'Créez d’abord une catégorie (bouton Catégories).');
+      return;
+    }
+    final message = await showMenuItemForm(
+      context,
+      item: item,
+      categories: menu.categories,
+    );
+    if (message != null && mounted) {
+      _changed.clear();
+      ref.invalidate(menuProvider);
+      showMessage(context, message);
+    }
   }
 
   Future<void> _setAvailability(MenuItem item, bool available) async {

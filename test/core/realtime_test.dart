@@ -87,8 +87,8 @@ void main() {
       expect(notice?.message, 'Nouvelle commande par QR code · Table 1');
       expect(notice?.route, '/serveur/commandes/5');
       expect(
-        noticeFor(orderEvent('commande.creee'), user(UserRole.admin)),
-        isNotNull,
+        noticeFor(orderEvent('commande.creee'), user(UserRole.admin))?.route,
+        '/admin/commandes/5',
       );
       expect(
         noticeFor(orderEvent('commande.creee'), user(UserRole.caissier)),

@@ -51,4 +51,15 @@ void main() {
       );
     });
   });
+
+  test('pourcentages, entiers, jours et guillemets à la française', () {
+    expect(formatPercent(12.5, signed: true), '+12,5$nbsp%');
+    expect(formatPercent(-5), '-5$nbsp%');
+    expect(formatPercent(4.46), '4,5$nbsp%');
+    expect(formatPercent(0, signed: true), '0$nbsp%');
+    expect(formatInteger(125000), '125${nbsp}000');
+    expect(formatInteger(999.6), '1${nbsp}000');
+    expect(formatDay(DateTime(2026, 12, 3)), 'jeu. 3${nbsp}déc.');
+    expect(quoted('Boissons'), '«${nbsp}Boissons$nbsp»');
+  });
 }

@@ -52,4 +52,18 @@ abstract final class BrandColors {
   /// Rouge des erreurs en mode sombre : le rouge du catalogue n'est pas
   /// assez lisible en petit texte sur fond noir.
   static const errorOnDark = Color(0xFFFF6B6B);
+
+  /// Barres des graphiques en mode clair : l'orange du catalogue n'atteint
+  /// que 2,5:1 sur le fond des cartes ; celui-ci dépasse 3:1, le minimum
+  /// pour un élément graphique (WCAG 1.4.11).
+  static const chartOrangeLight = Color(0xFFCC6A0A);
+
+  /// Barres des graphiques en mode sombre : un cran sous l'orange du
+  /// catalogue, pour ne pas éblouir sur fond noir.
+  static const chartOrangeDark = Color(0xFFE07B12);
+
+  /// Vert « en hausse » (variation favorable), lisible sur fond clair
+  /// (5,3:1) et sur fond sombre (8,7:1).
+  static const successLight = Color(0xFF1E7B34);
+  static const successDark = Color(0xFF5CC97A);
 }

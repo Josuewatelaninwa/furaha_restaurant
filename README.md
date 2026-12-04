@@ -80,6 +80,24 @@ lib/
 test/                  tests automatiques, rangés comme lib/
 ```
 
+## Les espaces de l'app
+
+Chaque rôle ouvre son propre espace après la connexion :
+
+| Rôle | Espace | Onglets |
+|---|---|---|
+| serveur | Service en salle | Tables, Commandes, Appels |
+| cuisinier | Cuisine | File, Menu (disponibilité des plats) |
+| caissier | Caisse | Encaisser, Appels, Journal |
+| admin | Administration | Bilan, Commandes, Menu, Tables, Comptes |
+
+L'espace Administration réunit :
+- **Bilan** : chiffre d'affaires, commandes, panier moyen, annulations, tables occupées, avec l'évolution par rapport à la période précédente ; ventes par jour (7 ou 30 jours) et plats les plus vendus ; raccourcis vers les appels et le rapport du jour (PDF) ;
+- **Commandes** : toutes les commandes, avec toutes les actions (valider, annuler, encaisser, reçu…) ;
+- **Menu** : plats (ajouter, modifier, supprimer, disponibilité) et catégories ;
+- **Tables** : ajouter, modifier, supprimer, régénérer un QR code, planche PDF des QR codes à imprimer ;
+- **Comptes** : comptes du personnel (rôle, activation, mot de passe). Par sécurité, l'app empêche un administrateur de désactiver ou de supprimer son propre compte.
+
 ## Identité graphique
 
 Les couleurs, les polices et les motifs viennent du Catalogue Dream Company v5 :
@@ -98,5 +116,5 @@ Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi cho
 | F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` | fusionnée |
 | F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | fusionnée |
 | F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | fusionnée |
-| F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | à venir |
+| F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | fusionnée |
 | F7 | Finitions : erreurs réseau, icône, tests | `etape-f7-finitions` | à venir |
