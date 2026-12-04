@@ -31,7 +31,7 @@ Plus tard, les photos et illustrations iront dans `assets/images/photos/` et `as
 | `branding/icon/app_icon_monochrome.png` | icône à thème d'Android 13 | Provisoire, dérivée du logo. |
 | `fonts/Poppins-*.ttf` | police de l'app | Poppins (Indian Type Foundry), licence libre SIL Open Font License : voir `fonts/OFL.txt`. |
 
-L'app n'utilise **aucune photo** pour l'instant. Les icônes des écrans (Icons.restaurant_menu, Icons.table_restaurant…) sont les icônes Material fournies avec Flutter, sous licence libre Apache 2.0.
+L'app n'embarque **aucune photo**. Les photos des plats viennent de l'API (envoyées par l'administration depuis l'app) et ne sont pas rangées ici. Quand un plat n'a pas de photo, l'app affiche un emplacement gris avec une icône. Les icônes des écrans (Icons.restaurant, Icons.table_restaurant…) sont les icônes Material fournies avec Flutter, sous licence libre Apache 2.0.
 
 ## Règles
 

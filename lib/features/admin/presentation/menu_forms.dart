@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/widgets/form_dialog.dart';
+import 'package:furaha_restaurant/app/widgets/media/image_placeholder.dart';
+import 'package:furaha_restaurant/app/widgets/media/photo_viewer_screen.dart';
 import 'package:furaha_restaurant/core/format/amount_input.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
+import 'package:furaha_restaurant/core/media/photo_picker.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Ouvre le formulaire d'un plat ([item] `null` : nouveau plat). Renvoie le
@@ -25,7 +30,7 @@ Future<String?> showCategoryForm(BuildContext context, {Category? category}) =>
       builder: (_) => CategoryFormDialog(category: category),
     );
 
-/// Le formulaire d'un plat : nom, description, prix, catégorie,
+/// Le formulaire d'un plat : photo, nom, description, prix, catégorie,
 /// disponibilité ; et « Supprimer » pour un plat existant.
 class MenuItemFormDialog extends ConsumerStatefulWidget {
   const MenuItemFormDialog({super.key, this.item, required this.categories});
@@ -50,6 +55,10 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
       (widget.categories.isEmpty ? null : widget.categories.first.id);
   late var _available = widget.item?.disponible ?? true;
 
+  /// La nouvelle photo choisie, envoyée à l'enregistrement (`null` : on
+  /// garde la photo actuelle, s'il y en a une).
+  PickedPhoto? _photo;
+
   var _busy = false;
   var _errors = <String, String?>{};
   String? _error;
@@ -73,6 +82,18 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
       onSubmit: _submit,
       onDelete: _isNew ? null : _delete,
       children: [
+        _PhotoField(
+          item: widget.item,
+          picked: _photo,
+          error: _errors['image'],
+          enabled: !_busy,
+          onPick: _pickPhoto,
+          onClear: () => setState(() {
+            _photo = null;
+            _errors = {..._errors, 'image': null};
+          }),
+        ),
+        formGap,
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
@@ -158,8 +179,41 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
               disponible: _available,
             ),
             id: widget.item?.id,
+            photo: _photo,
           );
       return _isNew ? '$name est ajouté au menu.' : '$name est modifié.';
+    });
+  }
+
+  /// Ouvre la galerie ou l'appareil photo, puis vérifie la photo choisie
+  /// avec les règles du serveur (format, 2 Mo au plus).
+  Future<void> _pickPhoto(PhotoSource source) async {
+    final PickedPhoto? photo;
+    try {
+      photo = await ref.read(photoPickerProvider).pick(source);
+    } on Exception {
+      if (mounted) {
+        setState(
+          () => _errors = {
+            ..._errors,
+            'image':
+                'Impossible d’ouvrir les photos. Vérifiez que l’application '
+                'a le droit d’y accéder, puis réessayez.',
+          },
+        );
+      }
+      return;
+    }
+    if (photo == null || !mounted) {
+      // L'utilisateur a renoncé : rien ne change.
+      return;
+    }
+    final problem = MenuPhotoRules.problemWith(photo);
+    setState(() {
+      _errors = {..._errors, 'image': problem};
+      if (problem == null) {
+        _photo = photo;
+      }
     });
   }
 
@@ -210,6 +264,143 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
         setState(() => _busy = false);
       }
     }
+  }
+}
+
+/// La photo du plat dans son formulaire : un aperçu, et les boutons pour
+/// en choisir une (galerie) ou en prendre une (appareil photo, sur
+/// téléphone).
+///
+/// L'API remplace la photo quand on en envoie une nouvelle, mais ne sait
+/// pas encore la retirer : pas de bouton « Supprimer la photo ».
+class _PhotoField extends StatelessWidget {
+  const _PhotoField({
+    required this.item,
+    required this.picked,
+    required this.error,
+    required this.enabled,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  /// Le plat modifié (`null` : nouveau plat).
+  final MenuItem? item;
+  final PickedPhoto? picked;
+  final String? error;
+  final bool enabled;
+  final ValueChanged<PhotoSource> onPick;
+  final VoidCallback onClear;
+
+  static const _size = 88.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final picked = this.picked;
+    final item = this.item;
+    final current = item?.imageUrl;
+    final hasCurrent = current != null && current.isNotEmpty;
+
+    final Widget preview;
+    final String hint;
+    if (picked != null) {
+      final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+      preview = Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(
+            picked.bytes,
+            fit: BoxFit.cover,
+            cacheWidth: (_size * 1.5 * pixelRatio).ceil(),
+            excludeFromSemantics: true,
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: Tooltip(
+              message: 'Agrandir la nouvelle photo',
+              child: InkWell(
+                onTap: () => showPhotoViewer(
+                  context,
+                  image: MemoryImage(picked.bytes),
+                  title: 'Nouvelle photo',
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      hint =
+          'Nouvelle photo (${picked.format?.label ?? '?'}, '
+          '${formatFileSize(picked.sizeInBytes)}), envoyée à '
+          'l’enregistrement.';
+    } else if (item != null && hasCurrent) {
+      preview = DishPhoto(item: item);
+      hint =
+          'Pour remplacer la photo, choisissez-en une autre. La retirer '
+          'n’est pas encore possible.';
+    } else {
+      preview = const ImagePlaceholder(icon: dishPlaceholderIcon);
+      hint = 'JPG, PNG ou WebP, 2${nbsp}Mo au plus.';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Photo du plat', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox.square(dimension: _size, child: preview),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(hint, style: secondary)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton.icon(
+              onPressed: enabled ? () => onPick(PhotoSource.gallery) : null,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(
+                picked != null || hasCurrent
+                    ? 'Changer de photo'
+                    : 'Choisir une photo',
+              ),
+            ),
+            // Sur le web, l'appareil photo n'est pas proposé : un ordinateur
+            // n'en a souvent pas, et la galerie suffit.
+            if (!kIsWeb)
+              OutlinedButton.icon(
+                onPressed: enabled ? () => onPick(PhotoSource.camera) : null,
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Prendre une photo'),
+              ),
+            if (picked != null)
+              TextButton(
+                onPressed: enabled ? onClear : null,
+                child: const Text('Annuler ce choix'),
+              ),
+          ],
+        ),
+        if (error case final error?) ...[
+          const SizedBox(height: 4),
+          Text(
+            error,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }
 

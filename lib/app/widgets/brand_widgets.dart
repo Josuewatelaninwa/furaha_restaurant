@@ -8,8 +8,7 @@ abstract final class BrandTexts {
 
   /// Slogan provisoire de Furaha Restaurant (à remplacer par le définitif). `\u00A0` est une espace insécable : elle garde les
   /// guillemets français collés au texte, même en fin de ligne.
-  static const slogan =
-      '«\u00A0La joie de bien manger, à chaque table.\u00A0»';
+  static const slogan = '«\u00A0La joie de bien manger, à chaque table.\u00A0»';
 }
 
 /// Le logo de Furaha Restaurant (provisoire, voir assets/README.md). Il

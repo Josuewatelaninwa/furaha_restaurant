@@ -3,6 +3,7 @@ import 'package:furaha_restaurant/app/theme/status_palette.dart';
 import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/app/widgets/form_dialog.dart';
+import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/status_pill.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/admin/data/staff_repository.dart';
@@ -80,6 +81,7 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
                     final isMe = user.id == me?.id;
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
+                      leading: UserAvatar(name: user.name, seed: user.id),
                       title: Text(isMe ? '${user.name} (vous)' : user.name),
                       subtitle: Text('${user.email}\n${user.role.spaceLabel}'),
                       isThreeLine: true,
@@ -159,6 +161,12 @@ class _StaffFormState extends ConsumerState<StaffFormDialog> {
       onSubmit: _submit,
       onDelete: _isNew || locked ? null : _delete,
       children: [
+        if (widget.user case final user?) ...[
+          Center(
+            child: UserAvatar(name: user.name, seed: user.id, size: 64),
+          ),
+          formGap,
+        ],
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,

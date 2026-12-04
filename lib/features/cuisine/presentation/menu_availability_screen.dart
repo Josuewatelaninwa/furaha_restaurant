@@ -8,6 +8,7 @@ import 'package:furaha_restaurant/features/admin/presentation/menu_forms.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/menu/data/menu_repository.dart';
 import 'package:furaha_restaurant/features/menu/domain/menu.dart';
+import 'package:furaha_restaurant/features/menu/presentation/widgets/menu_images.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,6 +135,7 @@ class _MenuAvailabilityScreenState
       // l'interrupteur garde son rôle (disponible ou épuisé).
       return ListTile(
         contentPadding: EdgeInsets.zero,
+        leading: DishThumbnail(item: item, dimmed: !available),
         title: Text(item.nom),
         subtitle: Text(
           available
@@ -146,6 +148,9 @@ class _MenuAvailabilityScreenState
     }
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
+      // Toucher la miniature ouvre la photo ; le reste de la ligne change
+      // la disponibilité.
+      secondary: DishThumbnail(item: item, dimmed: !available),
       title: Text(item.nom),
       subtitle: Text(
         available
