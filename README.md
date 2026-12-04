@@ -96,7 +96,7 @@ lib/
 ├── main.dart          point d'entrée : lit le thème mémorisé, puis lance l'app
 ├── app/               l'app elle-même : routeur, thèmes, widgets de la marque
 ├── core/              outils partagés : configuration, client HTTP, stockage du token
-└── features/          une partie par domaine (auth, puis tables, commandes, cuisine, caisse…)
+└── features/          une partie par domaine (auth, tables, commandes, cuisine, caisse, admin, affichage…)
     └── auth/
         ├── domain/        objets métier (User, UserRole)
         ├── data/          appels à l'API
@@ -113,6 +113,26 @@ assets/                ressources graphiques (logo, icônes, police) : voir asse
 - **Catégories** : l'API ne leur donne pas d'image ; l'app montre la photo du premier plat de la catégorie qui en a une, sinon une icône.
 - **Avatars du personnel** : les initiales sur une couleur de la charte (toujours la même pour une personne). L'API ne gère pas encore de photo de profil : une demande a été faite au backend.
 - Les composants d'image sont rangés dans `lib/app/widgets/media/` (photo réseau, emplacement, visionneuse, avatar) et `lib/features/menu/presentation/widgets/menu_images.dart` (photo d'un plat, miniature, image d'une catégorie).
+
+## Présentations personnalisables
+
+Chaque liste peut s'afficher de plusieurs façons. Le bouton de présentation, en haut à droite de la liste (ou à droite du titre d'une section), propose seulement les présentations adaptées :
+
+| Liste | Où | Présentations (la première : celle d'origine) |
+|---|---|---|
+| Plats | Menu de la cuisine et de l'administration, prise de commande | liste, cartes (grande photo, description), grille (tuiles avec photo) |
+| Catégories | Administration → Menu → Catégories | liste, cartes, grille |
+| Tables | Tables du serveur et de l'administration | cartes pour le serveur, liste pour l'administration ; plan de salle |
+| Commandes | Commandes, file de la cuisine | cartes ; kanban (une colonne par statut, d'origine en cuisine) ; liste |
+| Comptes | Administration → Comptes | liste, cartes, tableau |
+| Paiements | Détail d'une commande, journal de caisse | liste, cartes, tableau |
+| Historique | Détail d'une commande (« Suivi ») | chronologie, tableau |
+
+- **Chacun son choix** : il est retenu pour le compte connecté, sur le téléphone, même après une déconnexion. Sur un téléphone partagé, chacun retrouve le sien.
+- **Présentations par défaut** : l'administration choisit, pour chaque espace, la présentation proposée à ceux qui n'ont pas encore choisi (Mon compte → « Présentations par défaut de l'équipe »). Le choix personnel l'emporte toujours. « Mon compte → Revenir aux présentations par défaut » efface ses propres choix.
+- **Rien d'autre ne change** : mêmes données, mêmes boutons, mêmes droits dans toutes les présentations.
+- **Limites actuelles** : l'API ne garde pas encore ces réglages ; ils sont enregistrés sur chaque téléphone (`shared_preferences`). Le plan de salle range les tables par numéro, car l'API ne connaît pas leur position. Une demande a été faite au backend pour ces deux points.
+- Le code est dans `lib/features/affichage/` : les présentations de chaque liste (`domain/display_mode.dart`), leur enregistrement (`data/`), le choix en cours (`application/`), le bouton, l'écran des présentations par défaut et les mises en page communes, kanban, grille, tableau (`presentation/`).
 
 ## Les espaces de l'app
 
@@ -167,3 +187,4 @@ dart run flutter_launcher_icons
 | F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | fusionnée |
 | F7 | Finitions : identité visuelle propre, icône, erreurs réseau, tests | `etape-f7-finitions` | fusionnée |
 | F8 | Images : photos des plats, visionneuse, envoi de photo, avatars | `etape-f8-images` | fusionnée |
+| F9 | Présentations personnalisables : grille, cartes, liste, plan, kanban, tableau, chronologie | `etape-f9-presentations` | fusionnée |

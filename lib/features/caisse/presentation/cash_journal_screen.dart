@@ -4,9 +4,13 @@ import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/caisse/data/caisse_repository.dart';
 import 'package:furaha_restaurant/features/caisse/domain/payment.dart';
+import 'package:furaha_restaurant/features/caisse/presentation/widgets/payments_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,7 +42,8 @@ enum JournalPeriod {
 }
 
 /// Le journal de caisse : total encaissé sur une période, détail par mode
-/// de paiement, et le rapport de caisse en PDF.
+/// de paiement, le rapport de caisse en PDF et la liste des paiements
+/// (en liste, cartes ou tableau, au choix de chacun).
 class CashJournalScreen extends ConsumerStatefulWidget {
   const CashJournalScreen({super.key});
 
@@ -85,14 +90,16 @@ class _CashJournalScreenState extends ConsumerState<CashJournalScreen> {
         value: summary,
         onRetry: () => ref.invalidate(provider),
         data: (summary) => RefreshIndicator(
-          onRefresh: () =>
-              runWithMessage(context, () => ref.refresh(provider.future)),
+          onRefresh: () => runWithMessage(context, () {
+            ref.invalidate(paymentsListProvider(range));
+            return ref.refresh(provider.future);
+          }),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               _SummaryCard(summary: summary),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               if (user != null)
                 OutlinedButton.icon(
                   onPressed: () =>
@@ -100,6 +107,8 @@ class _CashJournalScreenState extends ConsumerState<CashJournalScreen> {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text('Rapport de caisse (PDF)'),
                 ),
+              const SizedBox(height: 24),
+              _PeriodPayments(range: range),
             ],
           ),
         ),
@@ -161,6 +170,76 @@ class _SummaryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Les paiements de la période, du plus récent au plus ancien. Toucher un
+/// paiement ouvre sa commande.
+class _PeriodPayments extends ConsumerWidget {
+  const _PeriodPayments({required this.range});
+
+  final DateRangeKey range;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final user = ref.watch(currentUserProvider);
+    final provider = paymentsListProvider(range);
+    final payments = ref.watch(provider);
+    final mode = ref.watch(displayModeProvider(DisplayModule.payments));
+    final now = ref.watch(clockProvider)();
+    final secondary = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          title: KickerLabel('Paiements de la période'),
+          trailing: DisplayModeButton(module: DisplayModule.payments),
+        ),
+        const SizedBox(height: 4),
+        switch (payments) {
+          AsyncValue(:final value?) when value.items.isEmpty => Text(
+            'Aucun paiement sur cette période.',
+            style: secondary,
+          ),
+          AsyncValue(:final value?) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PaymentsView(
+                payments: value.items,
+                mode: mode,
+                now: now,
+                onOpenOrder: user == null
+                    ? null
+                    : (orderId) =>
+                          context.push(AppRoutes.order(user.role, orderId)),
+              ),
+              if (value.hasMore)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Les ${value.items.length} paiements les plus récents, '
+                    'sur ${value.total}. Le rapport PDF les contient tous.',
+                    style: secondary,
+                  ),
+                ),
+            ],
+          ),
+          AsyncValue(:final error?) => MessageView(
+            icon: Icons.cloud_off_outlined,
+            message: errorMessageOf(error),
+            actionLabel: 'Réessayer',
+            onAction: () => ref.invalidate(provider),
+          ),
+          _ => const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        },
+      ],
     );
   }
 }

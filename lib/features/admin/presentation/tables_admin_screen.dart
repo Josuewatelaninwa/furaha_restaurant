@@ -4,12 +4,14 @@ import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/account_button.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/app/widgets/form_dialog.dart';
-import 'package:furaha_restaurant/app/widgets/status_pill.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/affichage/presentation/display_mode_button.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
 import 'package:furaha_restaurant/features/tables/domain/restaurant_table.dart';
+import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +23,7 @@ class TablesAdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tables = ref.watch(tablesProvider);
+    final mode = ref.watch(displayModeProvider(DisplayModule.tables));
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tables'),
@@ -30,6 +33,7 @@ class TablesAdminScreen extends ConsumerWidget {
             icon: const Icon(Icons.qr_code_2),
             onPressed: () => context.push(AppRoutes.qrCodes(UserRole.admin)),
           ),
+          const DisplayModeButton(module: DisplayModule.tables),
           const AccountButton(),
         ],
       ),
@@ -49,27 +53,13 @@ class TablesAdminScreen extends ConsumerWidget {
                   icon: Icons.table_restaurant_outlined,
                   message: 'Aucune table. Ajoutez la première.',
                 )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: tables.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final table = tables[index];
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.table_restaurant_outlined),
-                      title: Text('Table ${table.numero}'),
-                      subtitle: Text(
-                        table.capacite > 1
-                            ? '${table.capacite} places'
-                            : '1 place',
-                      ),
-                      trailing: TableStatusPill(table.statut),
-                      onTap: () =>
-                          _open(context, ref, tables: tables, table: table),
-                    );
-                  },
+              // Toucher une table ouvre son formulaire, quelle que soit la
+              // présentation.
+              : TablesView(
+                  tables: tables,
+                  mode: mode,
+                  onTap: (table) =>
+                      _open(context, ref, tables: tables, table: table),
                 ),
         ),
       ),

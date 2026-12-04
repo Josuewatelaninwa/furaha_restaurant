@@ -64,6 +64,25 @@ class CaisseRepository {
     return parseApi(() => PaymentsSummary.fromJson(json.requireMap('data')));
   }
 
+  /// GET /payments : les paiements d'une période, du plus récent au plus
+  /// ancien (au plus [perPage] par page, 100 au maximum pour l'API).
+  Future<Paginated<OrderPayment>> payments(
+    DateRangeKey range, {
+    int perPage = 100,
+  }) async {
+    final json = await requestJson(
+      () => _dio.get<Object?>(
+        '/payments',
+        queryParameters: {
+          'date_from': range.$1,
+          'date_to': range.$2,
+          'per_page': perPage,
+        },
+      ),
+    );
+    return parseApi(() => Paginated.fromJson(json, OrderPayment.fromJson));
+  }
+
   static final _pdf = Options(responseType: ResponseType.bytes);
 }
 
@@ -86,4 +105,10 @@ final cashReportProvider = FutureProvider.autoDispose
 final paymentsSummaryProvider = FutureProvider.autoDispose
     .family<PaymentsSummary, DateRangeKey>(
       (ref, range) => ref.watch(caisseRepositoryProvider).summary(range),
+    );
+
+/// Les paiements d'une période (les 100 plus récents).
+final paymentsListProvider = FutureProvider.autoDispose
+    .family<Paginated<OrderPayment>, DateRangeKey>(
+      (ref, range) => ref.watch(caisseRepositoryProvider).payments(range),
     );
