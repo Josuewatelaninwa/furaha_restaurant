@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/core/network/api_request.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 
@@ -28,7 +29,7 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final json = await _send(
+    final json = await requestJson(
       () => _dio.post<Object?>(
         '/login',
         data: {'email': email, 'password': password},
@@ -38,10 +39,7 @@ class AuthRepository {
     final user = json['user'];
     final expiresAt = json['expires_at'];
     if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {
-      throw const ApiException(
-        kind: ApiErrorKind.unexpected,
-        message: ApiException.unexpectedResponseMessage,
-      );
+      throw unexpectedResponse;
     }
     return LoginResult(
       session: StoredSession(
@@ -54,13 +52,10 @@ class AuthRepository {
 
   /// GET /me → `{data: utilisateur}`.
   Future<User> me() async {
-    final json = await _send(() => _dio.get<Object?>('/me'));
+    final json = await requestJson(() => _dio.get<Object?>('/me'));
     final user = json['data'];
     if (user is! Map<String, dynamic>) {
-      throw const ApiException(
-        kind: ApiErrorKind.unexpected,
-        message: ApiException.unexpectedResponseMessage,
-      );
+      throw unexpectedResponse;
     }
     return _parseUser(user);
   }
@@ -69,46 +64,17 @@ class AuthRepository {
   ///
   /// Le token est passé explicitement, car l'app l'a déjà oublié en mémoire
   /// au moment de cet appel.
-  Future<void> logout(String token) async {
-    await _send(
-      () => _dio.post<Object?>(
-        '/logout',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      ),
-    );
-  }
+  Future<void> logout(String token) => requestVoid(
+    () => _dio.post<Object?>(
+      '/logout',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    ),
+  );
 
   /// Lit un utilisateur. Laisse passer [UnknownRoleException], que le
   /// contrôleur traite à part ; un JSON incomplet devient une [ApiException].
-  User _parseUser(Map<String, dynamic> json) {
-    try {
-      return User.fromJson(json);
-    } on FormatException {
-      throw const ApiException(
-        kind: ApiErrorKind.unexpected,
-        message: ApiException.unexpectedResponseMessage,
-      );
-    }
-  }
-
-  /// Envoie la requête et renvoie le corps JSON, ou lève une [ApiException].
-  Future<Map<String, dynamic>> _send(
-    Future<Response<Object?>> Function() request,
-  ) async {
-    try {
-      final response = await request();
-      final data = response.data;
-      if (data is Map<String, dynamic>) {
-        return data;
-      }
-      throw const ApiException(
-        kind: ApiErrorKind.unexpected,
-        message: ApiException.unexpectedResponseMessage,
-      );
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
+  User _parseUser(Map<String, dynamic> json) =>
+      parseApi(() => User.fromJson(json));
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(

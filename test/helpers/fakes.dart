@@ -105,9 +105,11 @@ class FakeResponse {
 }
 
 /// Faux serveur HTTP. Branché dans dio à la place du réseau, il renvoie les
-/// réponses préparées avec [on] et note chaque requête reçue.
+/// réponses préparées avec [on] (ou calculées avec [onRequest]) et note
+/// chaque requête reçue.
 class FakeServer implements HttpClientAdapter {
   final _routes = <String, FakeResponse>{};
+  final _handlers = <String, FakeResponse Function(RequestOptions request)>{};
 
   /// Toutes les requêtes reçues, dans l'ordre.
   final requests = <RequestOptions>[];
@@ -115,6 +117,16 @@ class FakeServer implements HttpClientAdapter {
   /// Prépare la réponse à `METHODE /chemin`, par exemple `on('GET', '/me', …)`.
   void on(String method, String path, FakeResponse response) {
     _routes['$method $path'] = response;
+  }
+
+  /// Prépare une réponse qui dépend de la requête (par exemple de la page
+  /// demandée).
+  void onRequest(
+    String method,
+    String path,
+    FakeResponse Function(RequestOptions request) respond,
+  ) {
+    _handlers['$method $path'] = respond;
   }
 
   /// Les requêtes reçues pour une route.
@@ -130,8 +142,10 @@ class FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final key = '${options.method} ${options.path}';
     final response =
-        _routes['${options.method} ${options.path}'] ??
+        _handlers[key]?.call(options) ??
+        _routes[key] ??
         const FakeResponse(404, {'message': 'Route inconnue du faux serveur.'});
     final delay = response.delay;
     if (delay != null) {
@@ -170,3 +184,104 @@ List<Override> testOverrides({
   themeModeStoreProvider.overrideWithValue(themeStore ?? FakeThemeModeStore()),
   clockProvider.overrideWithValue(() => testNow),
 ];
+
+// --- Données de l'API pour l'espace Service en salle -----------------------
+
+/// Catégorie du menu au format de l'API.
+Map<String, dynamic> categoryJson({int id = 1, String nom = 'Plats'}) => {
+  'id': id,
+  'nom': nom,
+  'menu_items_count': 2,
+};
+
+/// Plat au format de l'API.
+Map<String, dynamic> menuItemJson({
+  int id = 1,
+  String nom = 'Poulet braisé',
+  num prix = 12.5,
+  bool disponible = true,
+  int categoryId = 1,
+  String categoryNom = 'Plats',
+}) => {
+  'id': id,
+  'nom': nom,
+  'description': null,
+  'prix': prix,
+  'disponible': disponible,
+  'image_url': null,
+  'category': categoryJson(id: categoryId, nom: categoryNom),
+};
+
+/// Table au format de l'API.
+Map<String, dynamic> tableJson({
+  int id = 1,
+  int numero = 1,
+  int capacite = 4,
+  String statut = 'libre',
+}) => {'id': id, 'numero': numero, 'capacite': capacite, 'statut': statut};
+
+/// Ligne de commande au format de l'API.
+Map<String, dynamic> orderLineJson({
+  int id = 100,
+  int menuItemId = 1,
+  String nom = 'Poulet braisé',
+  int quantite = 2,
+  num prixUnitaire = 12.5,
+  String? note,
+}) => {
+  'id': id,
+  'menu_item_id': menuItemId,
+  'nom': nom,
+  'quantite': quantite,
+  'prix_unitaire': prixUnitaire,
+  'sous_total': prixUnitaire * quantite,
+  'note': note,
+};
+
+/// Commande au format de l'API (relations chargées, comme GET /orders).
+Map<String, dynamic> orderJson({
+  int id = 10,
+  String type = 'sur_place',
+  String statut = 'en_attente',
+  String origine = 'serveur',
+  String? nomClient,
+  int? tableId = 1,
+  int tableNumero = 1,
+  List<Map<String, dynamic>>? items,
+  num total = 25,
+  num montantPaye = 0,
+}) => {
+  'id': id,
+  'type': type,
+  'statut': statut,
+  'nom_client': nomClient,
+  'origine': origine,
+  'total': total,
+  'montant_paye': montantPaye,
+  'reste_a_payer': total - montantPaye,
+  'table': tableId == null ? null : {'id': tableId, 'numero': tableNumero},
+  'serveur': origine == 'qr' ? null : {'id': 1, 'nom': 'Amani Test'},
+  'items': items ?? [orderLineJson()],
+  'payments': <Object>[],
+  'created_at': '2026-12-03T08:30:00.000000Z',
+  'validated_at': null,
+  'preparation_started_at': null,
+  'ready_at': null,
+  'served_at': null,
+};
+
+/// Liste paginée au format de Laravel.
+Map<String, dynamic> pageJson(
+  List<Map<String, dynamic>> data, {
+  int currentPage = 1,
+  int lastPage = 1,
+}) => {
+  'data': data,
+  'links': <String, dynamic>{},
+  'meta': {
+    'current_page': currentPage,
+    'last_page': lastPage,
+    'per_page': 20,
+    'total': data.length,
+  },
+};

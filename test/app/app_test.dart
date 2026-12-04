@@ -4,6 +4,7 @@ import 'package:furaha_restaurant/app/app.dart';
 import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
+import 'package:furaha_restaurant/core/riverpod_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fakes.dart';
@@ -27,6 +28,7 @@ void main() {
   }) async {
     await tester.pumpWidget(
       ProviderScope(
+        retry: noAutomaticRetry,
         overrides: testOverrides(
           server: server,
           storage: storage,
@@ -117,10 +119,18 @@ void main() {
     expect(find.text(ApiException.networkMessage), findsOneWidget);
 
     server.on('GET', '/me', FakeResponse(200, {'data': userJson()}));
+    server.on(
+      'GET',
+      '/tables',
+      FakeResponse(200, {
+        'data': [tableJson()],
+      }),
+    );
     await tapText(tester, 'Réessayer');
     await tester.pumpAndSettle();
 
-    expect(find.text('ESPACE SERVICE EN SALLE'), findsOneWidget);
+    // Le serveur arrive sur le plan de salle.
+    expect(find.text('Table 1'), findsOneWidget);
   });
 
   testWidgets('configuration absente : écran explicatif, aucun appel', (
@@ -137,7 +147,11 @@ void main() {
     tester,
   ) async {
     storage.session = validSession;
-    server.on('GET', '/me', FakeResponse(200, {'data': userJson()}));
+    server.on(
+      'GET',
+      '/me',
+      FakeResponse(200, {'data': userJson(role: 'caissier')}),
+    );
     await pumpApp(tester);
     await tester.pumpAndSettle();
 

@@ -1,0 +1,16 @@
+# Fins de ligne : LF dans le dépôt et sur le disque (Dart, Gradle, Git Bash),
+# sauf pour les scripts Windows, qui exigent CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Fichiers binaires : Git ne les modifie jamais.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.jar binary
+*.pdf binary

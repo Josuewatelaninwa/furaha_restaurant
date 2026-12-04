@@ -22,6 +22,7 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 
 ## Avancement
 - F1 Socle : fusionnée dans main (branche etape-f1-socle).
+- F2 Service en salle : fusionnée dans main (branche etape-f2-serveur). Onglets Tables et Commandes (SpaceShell), prise de commande (OrderEditorScreen : menu, panier, notes, à emporter), détail avec actions selon le rôle (OrderStatus.nextFor), modification des plats d'une commande en attente. Montants affichés sans devise en attendant la demande n° 2.
 - Mettre cette section à jour à la fin de chaque étape.
 
 ## Git (confié à Claude depuis le 4 décembre 2026)
@@ -39,7 +40,7 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 
 ## Décisions prises
 - Gestion d'état : Riverpod (flutter_riverpod 3), sans génération de code.
-- Paquets installés en F1 : flutter_riverpod, dio, flutter_secure_storage, go_router, shared_preferences. Prévus : intl (F2), dart_pusher_channels (F3), chacun soumis à la règle 4.
+- Paquets installés en F1 : flutter_riverpod, dio, flutter_secure_storage, go_router, shared_preferences. intl n'a pas été retenu (formatters écrits à la main dans lib/core/format). Prévu : dart_pusher_channels (F3), soumis à la règle 4.
 - Nom affiché : « Furaha Restaurant ». Identifiant Android : com.furaha.restaurant (applicationId et namespace), définitif une fois l'app publiée.
 - Configuration par --dart-define, jamais d'adresse IP en dur : fichier config/dev.json (non versionné, modèle config/dev.example.json). API_BASE_URL dès F1 ; REVERB_HOST, REVERB_PORT, REVERB_SCHEME, REVERB_APP_KEY (clé publique) en F3.
 - HTTP non chiffré autorisé seulement en debug : android/app/src/debug/AndroidManifest.xml pointe vers res/xml/network_security_config.xml (l'attribut usesCleartextTraffic est déprécié à partir d'Android 17). La release passera en HTTPS.
@@ -47,7 +48,9 @@ Chaque étape se termine par flutter analyze et flutter test au vert, puis commi
 - Session : token Sanctum chiffré (flutter_secure_storage, android:allowBackup="false"). Un 401 sur une requête qui portait un token ramène à la connexion avec « Votre session a expiré. Reconnectez-vous. ». Une coupure réseau ne déconnecte jamais.
 - Messages d'erreur : quand l'API envoie un message, l'afficher tel quel. L'app n'écrit son propre texte que si le serveur n'a rien dit (réseau, délai, réponse illisible). Pour une 422, afficher les erreurs sous les champs, pas le message général de Laravel.
 - Textes de l'app : en français, avec vouvoiement, apostrophe typographique ’ et guillemets « » avec espaces insécables. Libellés d'espaces non genrés : Administration, Service en salle, Cuisine, Caisse.
-- Tests : sans paquet de test. Les faux objets (faux serveur HTTP, faux stockages) sont dans test/helpers/fakes.dart.
+- Tests : sans paquet de test. Les faux objets (faux serveur HTTP, faux stockages, JSON de l'API : orderJson, menuItemJson, tableJson, pageJson) sont dans test/helpers/fakes.dart. Toujours ProviderScope(retry: noAutomaticRetry) dans l'app et les tests.
+- Adresses : lib/app/routes.dart (AppRoutes.orders(role), order(role, id), editOrder, newTableOrder, newTakeawayOrder). Les écrans de commande s'ouvrent sur le navigateur racine, par-dessus les onglets.
+- Fins de ligne : .gitattributes impose LF (CRLF pour .bat, .cmd, .ps1).
 - Nommage : code en anglais (User, AuthController), champs JSON tels que l'API les nomme (nom, actif, role), textes affichés en français.
 
 ## Identité visuelle (catalogue Dream Company)

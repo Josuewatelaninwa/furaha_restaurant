@@ -77,12 +77,12 @@ Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi cho
 
 ## Avancement
 
-| Étape | Contenu | Branche |
-|---|---|---|
-| F1 | Socle : configuration, connexion, session, thème | `etape-f1-socle` |
-| F2 | Service en salle : tables, menu, prise de commande | `etape-f2-serveur` |
-| F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` |
-| F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` |
-| F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` |
-| F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` |
-| F7 | Finitions : erreurs réseau, icône, tests | `etape-f7-finitions` |
+| Étape | Contenu | Branche | État |
+|---|---|---|---|
+| F1 | Socle : configuration, connexion, session, thème | `etape-f1-socle` | fusionnée |
+| F2 | Service en salle : tables, menu, prise de commande | `etape-f2-serveur` | fusionnée |
+| F3 | Commandes QR et appels, en temps réel | `etape-f3-qr-appels` | à venir |
+| F4 | Cuisine : file des commandes en temps réel | `etape-f4-cuisine` | à venir |
+| F5 | Caisse : encaissement, reçus PDF | `etape-f5-caisse` | à venir |
+| F6 | Administration : statistiques, comptes, menu, tables, QR codes | `etape-f6-admin` | à venir |
+| F7 | Finitions : erreurs réseau, icône, tests | `etape-f7-finitions` | à venir |
