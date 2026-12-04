@@ -135,6 +135,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         onChanged: (_) => setState(() => _amountError = null),
         decoration: InputDecoration(
           labelText: 'Montant encaissé',
+          suffixText: restaurantSettings.currency.symbol,
           helperText: 'Moins que le reste à payer pour un paiement partagé.',
           errorText: _amountError,
         ),
@@ -147,6 +148,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           onChanged: (_) => setState(() => _receivedError = null),
           decoration: InputDecoration(
             labelText: 'Montant reçu du client (facultatif)',
+            suffixText: restaurantSettings.currency.symbol,
             errorText: _receivedError,
           ),
         ),
@@ -202,7 +204,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     String? amountError;
     String? receivedError;
     if (amount == null || amount <= 0) {
-      amountError = 'Indiquez un montant valide, par exemple 12,50.';
+      amountError =
+          'Indiquez un montant valide, par exemple ${amountExample()}.';
     } else if (amount > remaining) {
       amountError =
           'Le montant dépasse le reste à payer (${formatMoney(order.resteAPayer)}).';

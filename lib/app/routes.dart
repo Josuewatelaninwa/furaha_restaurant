@@ -78,8 +78,16 @@ abstract final class AppRoutes {
   /// Gestion des tables (administration).
   static String tables(UserRole role) => '${homeFor(role)}/tables';
 
-  /// Planche PDF des QR codes des tables.
+  /// Les cartes QR de toutes les tables, à imprimer (PDF fabriqué dans
+  /// l'app).
   static String qrCodes(UserRole role) => '${tables(role)}/qr-codes';
+
+  /// La carte QR d'une seule table ; [numero] sert au titre de l'écran.
+  static String tableQrCard(
+    UserRole role, {
+    required int id,
+    required int numero,
+  }) => '${tables(role)}/carte-qr/$id?numero=$numero';
 
   /// Comptes du personnel (administration).
   static String staff(UserRole role) => '${homeFor(role)}/comptes';

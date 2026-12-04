@@ -31,7 +31,9 @@ enum StatsPeriod {
   /// La période à laquelle l'API compare (même durée, juste avant).
   final String previous;
 
-  /// La période en dates de l'API, par rapport à [now].
+  /// La période en dates de l'API, par rapport à [now] : l'heure du
+  /// restaurant ([restaurantWallTime]), dont seuls l'année, le mois et le
+  /// jour comptent.
   DateRangeKey rangeAt(DateTime now) => (
     // DateTime(année, mois, jour - n) gère les changements de mois.
     apiDate(DateTime(now.year, now.month, now.day - (days - 1))),
@@ -53,8 +55,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final now = ref.watch(clockProvider)().toLocal();
-    final provider = dashboardProvider(_period.rangeAt(now));
+    // Le jour qu'il est au restaurant (son fuseau horaire).
+    final wallNow = restaurantWallTime(ref.watch(clockProvider)());
+    final provider = dashboardProvider(_period.rangeAt(wallNow));
     final dashboard = ref.watch(provider);
 
     return Scaffold(
@@ -92,7 +95,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              _Shortcuts(today: apiDate(now)),
+              _Shortcuts(today: apiDate(wallNow)),
               const SizedBox(height: 16),
               _Revenue(summary: dashboard.summary, period: _period),
               const SizedBox(height: 12),

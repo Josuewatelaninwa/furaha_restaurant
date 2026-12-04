@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug seulement (dossier src/debug) : autorise le HTTP non chiffré vers
+     tous les serveurs, pour le développement en réseau local. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

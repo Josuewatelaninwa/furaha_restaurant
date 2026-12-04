@@ -24,7 +24,9 @@ enum JournalPeriod {
 
   final String label;
 
-  /// La période en dates de l'API, par rapport à [now].
+  /// La période en dates de l'API, par rapport à [now] : l'heure du
+  /// restaurant ([restaurantWallTime]), dont seuls l'année, le mois et le
+  /// jour comptent.
   DateRangeKey rangeAt(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
     return switch (this) {
@@ -57,7 +59,10 @@ class _CashJournalScreenState extends ConsumerState<CashJournalScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
-    final range = _period.rangeAt(ref.watch(clockProvider)().toLocal());
+    // Le jour qu'il est au restaurant (son fuseau horaire).
+    final range = _period.rangeAt(
+      restaurantWallTime(ref.watch(clockProvider)()),
+    );
     final provider = paymentsSummaryProvider(range);
     final summary = ref.watch(provider);
 

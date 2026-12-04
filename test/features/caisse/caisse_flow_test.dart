@@ -95,7 +95,10 @@ void main() {
 
     await tester.enterText(field('Montant reçu du client (facultatif)'), '30');
     await tester.pumpAndSettle();
-    expect(find.text('Monnaie à rendre$nbsp: 5,00'), findsOneWidget);
+    expect(
+      find.text('Monnaie à rendre$nbsp: ${formatMoney(5)}'),
+      findsOneWidget,
+    );
 
     // Après le paiement, l'API renvoie la commande payée.
     server.on('GET', '/orders/10', FakeResponse(200, {'data': paid}));
@@ -107,7 +110,10 @@ void main() {
       'montant_recu': 30.0,
     });
     expect(find.text('Commande payée'), findsOneWidget);
-    expect(find.text('Monnaie à rendre$nbsp: 5,00'), findsOneWidget);
+    expect(
+      find.text('Monnaie à rendre$nbsp: ${formatMoney(5)}'),
+      findsOneWidget,
+    );
     expect(find.text('Voir le reçu'), findsOneWidget);
   });
 
@@ -135,7 +141,7 @@ void main() {
       'montant': 10.0,
     });
     expect(find.text('Paiement enregistré'), findsOneWidget);
-    expect(find.text('Reste à payer$nbsp: 15,00'), findsOneWidget);
+    expect(find.text('Reste à payer$nbsp: ${formatMoney(15)}'), findsOneWidget);
     final amount = tester.widget<TextField>(field('Montant encaissé'));
     expect(amount.controller?.text, '15,00');
   });
@@ -149,7 +155,7 @@ void main() {
     await tap(tester, find.widgetWithText(FilledButton, 'Encaisser'));
 
     expect(
-      find.text('Le montant dépasse le reste à payer (25,00).'),
+      find.text('Le montant dépasse le reste à payer (${formatMoney(25)}).'),
       findsOneWidget,
     );
     expect(server.requestsTo('POST', '/orders/10/payments'), isEmpty);
@@ -246,7 +252,7 @@ void main() {
 
     await tap(tester, find.text('Journal'));
 
-    expect(find.text('45,00'), findsOneWidget);
+    expect(find.text(formatMoney(45)), findsOneWidget);
     expect(find.text('3 paiements'), findsOneWidget);
     expect(find.text('2 paiements'), findsOneWidget);
     final today = server.requestsTo('GET', '/payments/summary').single;

@@ -13,6 +13,9 @@ import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/affichage/data/display_preferences_store.dart';
+import 'package:furaha_restaurant/features/tables/application/guest_wifi_controller.dart';
+import 'package:furaha_restaurant/features/tables/data/guest_wifi_store.dart';
+import 'package:furaha_restaurant/features/tables/domain/guest_wifi.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:material_ui/material_ui.dart';
@@ -218,7 +221,20 @@ List<Override> testOverrides({
     // Les présentations : en mémoire, avec celles « déjà enregistrées ».
     displayPreferencesStoreProvider.overrideWithValue(display),
     initialDisplayPreferencesProvider.overrideWithValue(display.saved),
+    // Le Wi-Fi des cartes QR : en mémoire.
+    guestWifiStoreProvider.overrideWithValue(FakeGuestWifiStore()),
   ];
+}
+
+/// Un faux stockage du Wi-Fi des clients, en mémoire.
+class FakeGuestWifiStore implements GuestWifiStore {
+  GuestWifi saved = const GuestWifi();
+
+  @override
+  Future<GuestWifi> load() async => saved;
+
+  @override
+  Future<void> save(GuestWifi wifi) async => saved = wifi;
 }
 
 /// Un faux stockage des présentations : [saved] tient lieu de ce que

@@ -119,7 +119,8 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: 'Prix',
-            hintText: 'Par exemple 12,50',
+            hintText: 'Par exemple ${amountExample()}',
+            suffixText: restaurantSettings.currency.symbol,
             errorText: _errors['prix'],
           ),
         ),
@@ -159,7 +160,8 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
     // Vérifications locales, avant tout envoi (l'API vérifie aussi).
     final errors = <String, String?>{
       if (name.isEmpty) 'nom': 'Indiquez le nom du plat.',
-      if (price == null) 'prix': 'Indiquez un prix valide, par exemple 12,50.',
+      if (price == null)
+        'prix': 'Indiquez un prix valide, par exemple ${amountExample()}.',
       if (categoryId == null) 'category_id': 'Choisissez une catégorie.',
     };
     if (errors.isNotEmpty || price == null || categoryId == null) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
@@ -16,7 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Les tables du restaurant, côté administration : ajouter, modifier,
-/// supprimer, et les QR codes (planche PDF à imprimer, régénération).
+/// supprimer, et les QR codes (cartes à imprimer, régénération).
 class TablesAdminScreen extends ConsumerWidget {
   const TablesAdminScreen({super.key});
 
@@ -29,7 +31,7 @@ class TablesAdminScreen extends ConsumerWidget {
         title: const Text('Tables'),
         actions: [
           IconButton(
-            tooltip: 'QR codes à imprimer',
+            tooltip: 'Cartes QR à imprimer',
             icon: const Icon(Icons.qr_code_2),
             onPressed: () => context.push(AppRoutes.qrCodes(UserRole.admin)),
           ),
@@ -164,6 +166,14 @@ class _TableFormState extends ConsumerState<TableFormDialog> {
                 : (selection) => setState(() => _status = selection.single),
           ),
           const SizedBox(height: 24),
+          if (qrUrl != null) ...[
+            FilledButton.tonalIcon(
+              onPressed: _busy ? null : () => _openCard(table),
+              icon: const Icon(Icons.print_outlined),
+              label: const Text('Carte QR de cette table'),
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _regenerate(table),
             icon: const Icon(Icons.qr_code_2),
@@ -206,7 +216,7 @@ class _TableFormState extends ConsumerState<TableFormDialog> {
             statut: table == null ? null : _status,
           );
       return table == null
-          ? 'Table $number ajoutée. Imprimez son QR code depuis la planche.'
+          ? 'Table $number ajoutée. Touchez-la pour imprimer sa carte QR.'
           : 'Table $number modifiée.';
     });
   }
@@ -243,9 +253,25 @@ class _TableFormState extends ConsumerState<TableFormDialog> {
     }
     await _run(() async {
       await ref.read(tablesRepositoryProvider).regenerateQrCode(table.id);
-      return 'Nouveau QR code pour la table ${table.numero}. Imprimez-le '
-          'depuis la planche des QR codes.';
+      return 'Nouveau QR code pour la table ${table.numero}. Imprimez sa '
+          'nouvelle carte et remplacez l’ancienne.';
     });
+  }
+
+  /// Ferme le formulaire et ouvre la carte QR de [table], prête à
+  /// imprimer.
+  void _openCard(RestaurantTable table) {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(
+      router.push(
+        AppRoutes.tableQrCard(
+          UserRole.admin,
+          id: table.id,
+          numero: table.numero,
+        ),
+      ),
+    );
   }
 
   Future<void> _copy(String url) async {

@@ -5,6 +5,7 @@ import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/theme_mode_selector.dart';
+import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
@@ -124,6 +125,8 @@ class AccountSheet extends ConsumerWidget {
                 },
               ),
             const SizedBox(height: 16),
+            const RestaurantInfo(),
+            const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () {
                 Navigator.of(context).pop();
@@ -135,6 +138,55 @@ class AccountSheet extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Les réglages du restaurant utilisés par l'app : devise des prix, autre
+/// devise acceptée et fuseau horaire (voir [RestaurantSettings]).
+class RestaurantInfo extends StatelessWidget {
+  const RestaurantInfo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final settings = restaurantSettings;
+    final currency = settings.currency;
+    final other = settings.otherCurrency;
+    final zone = settings.timeZone;
+    final secondary = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    Widget line(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: secondary)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(BrandTexts.appName, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        line(
+          Icons.payments_outlined,
+          'Prix en ${currency.name} (${currency.symbol})',
+        ),
+        if (other != null)
+          line(
+            Icons.currency_exchange,
+            'Autre devise acceptée$nbsp: ${other.name} (${other.symbol})',
+          ),
+        line(
+          Icons.schedule,
+          'Heures du restaurant$nbsp: ${zone.name} (${zone.offsetLabel})',
+        ),
+      ],
     );
   }
 }
