@@ -6,7 +6,7 @@ import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Affiche un PDF de l'API (reçu, rapport de caisse) avec les boutons
+/// Affiche un PDF (reçu, rapport de caisse, cartes QR) avec les boutons
 /// « Imprimer » et « Partager ».
 class PdfViewerScreen extends ConsumerStatefulWidget {
   const PdfViewerScreen({
@@ -14,6 +14,8 @@ class PdfViewerScreen extends ConsumerStatefulWidget {
     required this.title,
     required this.filename,
     required this.document,
+    this.actions = const [],
+    this.notice,
   });
 
   final String title;
@@ -21,8 +23,15 @@ class PdfViewerScreen extends ConsumerStatefulWidget {
   /// Nom du fichier partagé, par exemple `recu-commande-42.pdf`.
   final String filename;
 
-  /// Le provider qui télécharge le PDF.
+  /// Le provider qui télécharge (ou fabrique) le PDF.
   final FutureProvider<Uint8List> document;
+
+  /// Des boutons en plus dans la barre, avant « Imprimer » et « Partager ».
+  final List<Widget> actions;
+
+  /// Un message au-dessus des pages (un avertissement, par exemple). Il
+  /// peut ne rien afficher.
+  final Widget? notice;
 
   @override
   ConsumerState<PdfViewerScreen> createState() => _PdfViewerScreenState();
@@ -50,6 +59,7 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
       appBar: AppBar(
         title: Text(widget.title),
         actions: [
+          ...widget.actions,
           IconButton(
             tooltip: 'Imprimer',
             icon: const Icon(Icons.print_outlined),
@@ -70,53 +80,71 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
           ),
         ],
       ),
-      body: AsyncValueView(
-        value: document,
-        onRetry: () => ref.invalidate(widget.document),
-        data: (bytes) => FutureBuilder<List<Uint8List>>(
-          future: _pagesOf(bytes),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return const Center(
-                child: MessageView(
-                  icon: Icons.picture_as_pdf_outlined,
-                  message:
-                      'Impossible d’afficher le document ici. Utilisez '
-                      '« Imprimer » ou « Partager ».',
-                ),
-              );
-            }
-            final pages = snapshot.data;
-            if (pages == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return InteractiveViewer(
-              maxScale: 4,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  for (final (index, page) in pages.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outlineVariant,
+      body: _withNotice(
+        AsyncValueView(
+          value: document,
+          onRetry: () => ref.invalidate(widget.document),
+          data: (bytes) => FutureBuilder<List<Uint8List>>(
+            future: _pagesOf(bytes),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Center(
+                  child: MessageView(
+                    icon: Icons.picture_as_pdf_outlined,
+                    message:
+                        'Impossible d’afficher le document ici. Utilisez '
+                        '« Imprimer » ou « Partager ».',
+                  ),
+                );
+              }
+              final pages = snapshot.data;
+              if (pages == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return InteractiveViewer(
+                maxScale: 4,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    for (final (index, page) in pages.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
+                          ),
+                          child: Image.memory(
+                            page,
+                            semanticLabel: 'Page ${index + 1}',
+                            fit: BoxFit.contain,
                           ),
                         ),
-                        child: Image.memory(
-                          page,
-                          semanticLabel: 'Page ${index + 1}',
-                          fit: BoxFit.contain,
-                        ),
                       ),
-                    ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _withNotice(Widget pages) {
+    final notice = widget.notice;
+    if (notice == null) {
+      return pages;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        notice,
+        Expanded(child: pages),
+      ],
     );
   }
 

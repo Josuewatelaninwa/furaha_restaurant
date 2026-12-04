@@ -25,7 +25,8 @@ import 'package:furaha_restaurant/features/commandes/presentation/order_editor_s
 import 'package:furaha_restaurant/features/commandes/presentation/orders_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/kitchen_queue_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/menu_availability_screen.dart';
-import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
+import 'package:furaha_restaurant/features/tables/presentation/qr_cards/qr_cards_providers.dart';
+import 'package:furaha_restaurant/features/tables/presentation/qr_cards/qr_cards_widgets.dart';
 import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -299,14 +300,35 @@ RouteBase _adminSpace(GlobalKey<NavigatorState> rootKey) {
             path: AppRoutes.tables(role),
             builder: (_, _) => const TablesAdminScreen(),
             routes: [
+              // Les cartes QR, fabriquées dans l'app (deux par feuille
+              // A4), avec le Wi-Fi des clients et l'avertissement si les
+              // liens ne s'ouvriront pas chez les clients.
               GoRoute(
                 path: 'qr-codes',
                 parentNavigatorKey: rootKey,
                 builder: (_, _) => PdfViewerScreen(
-                  title: 'QR codes des tables',
-                  filename: 'qr-codes-tables.pdf',
-                  document: qrCodesSheetProvider,
+                  title: 'Cartes QR des tables',
+                  filename: 'cartes-qr-tables.pdf',
+                  document: qrCardsProvider,
+                  actions: const [GuestWifiButton()],
+                  notice: const QrLinkNotice(),
                 ),
+              ),
+              // « carte-qr/12?numero=3 » : la carte d'une seule table.
+              GoRoute(
+                path: 'carte-qr/:tableId',
+                parentNavigatorKey: rootKey,
+                builder: (_, state) {
+                  final id = int.parse(state.pathParameters['tableId']!);
+                  final numero = state.uri.queryParameters['numero'] ?? '$id';
+                  return PdfViewerScreen(
+                    title: 'Carte QR de la table $numero',
+                    filename: 'carte-qr-table-$numero.pdf',
+                    document: tableQrCardProvider(id),
+                    actions: const [GuestWifiButton()],
+                    notice: QrLinkNotice(tableId: id),
+                  );
+                },
               ),
             ],
           ),

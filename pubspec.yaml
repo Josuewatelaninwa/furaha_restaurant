@@ -35,6 +35,9 @@ dependencies:
   dart_pusher_channels: ^1.3.1
   # PDF : affichage, impression et partage (reçus, rapports, QR codes).
   printing: ^5.15.1
+  # Fabriquer des PDF dans l'app : les cartes QR à poser sur les tables.
+  # Déjà installé par printing ; listé ici, car l'app l'utilise directement.
+  pdf: ^3.13.1
   # Choisir une photo (galerie ou appareil photo) : photos des plats.
   image_picker: ^1.2.4
 

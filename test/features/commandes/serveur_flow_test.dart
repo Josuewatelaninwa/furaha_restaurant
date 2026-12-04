@@ -93,7 +93,7 @@ void main() {
 
     // Le menu s'affiche ; le plat épuisé est signalé.
     expect(find.text('Poulet braisé'), findsOneWidget);
-    expect(find.text('12,50 · Épuisé'), findsOneWidget);
+    expect(find.text('${formatMoney(12.5)} · Épuisé'), findsOneWidget);
 
     await tap(tester, find.byTooltip('Ajouter Poulet braisé'));
     await tap(tester, find.byTooltip('Ajouter Poulet braisé'));
@@ -296,6 +296,6 @@ void main() {
     });
     // Retour au détail, mis à jour sans nouvel appel.
     expect(find.text('Commande modifiée.'), findsOneWidget);
-    expect(find.text('37,50'), findsWidgets);
+    expect(find.text(formatMoney(37.5)), findsWidgets);
   });
 }

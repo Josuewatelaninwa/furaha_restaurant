@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
@@ -55,14 +53,6 @@ class TablesRepository {
     );
     return parseApi(() => RestaurantTable.fromJson(json.requireMap('data')));
   }
-
-  /// GET /tables/qr-codes → la planche PDF des QR codes, à imprimer.
-  Future<Uint8List> qrCodesSheet() => requestBytes(
-    () => _dio.get<List<int>>(
-      '/tables/qr-codes',
-      options: Options(responseType: ResponseType.bytes),
-    ),
-  );
 }
 
 final tablesRepositoryProvider = Provider<TablesRepository>(
@@ -72,9 +62,4 @@ final tablesRepositoryProvider = Provider<TablesRepository>(
 /// Les tables, rechargées à chaque ouverture de l'écran.
 final tablesProvider = FutureProvider.autoDispose<List<RestaurantTable>>(
   (ref) => ref.watch(tablesRepositoryProvider).list(),
-);
-
-/// La planche PDF des QR codes de toutes les tables (admin).
-final qrCodesSheetProvider = FutureProvider.autoDispose<Uint8List>(
-  (ref) => ref.watch(tablesRepositoryProvider).qrCodesSheet(),
 );

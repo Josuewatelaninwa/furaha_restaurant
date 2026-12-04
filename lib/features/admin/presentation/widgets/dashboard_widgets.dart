@@ -239,7 +239,7 @@ class _DayColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail =
-        '${formatDay(day.date)} : ${formatMoney(day.chiffreAffaires)} · '
+        '${formatDay(day.date)}$nbsp: ${formatMoney(day.chiffreAffaires)} · '
         '${ordersCount(day.nombreCommandes)}';
     return Tooltip(
       message: detail,

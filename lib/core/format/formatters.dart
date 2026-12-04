@@ -2,26 +2,48 @@
 ///
 /// Écrites à la main (quelques lignes) plutôt qu'avec le paquet intl : pas
 /// de dépendance en plus, et un comportement identique dans les tests.
+///
+/// Les heures sont celles du restaurant (son fuseau horaire, réglé dans la
+/// configuration), et non celles du réglage de chaque téléphone : tout le
+/// personnel voit les mêmes heures.
 library;
+
+import 'package:furaha_restaurant/core/config/restaurant_settings.dart';
+
+export 'package:furaha_restaurant/core/config/restaurant_settings.dart'
+    show Currency, restaurantSettings;
 
 /// Espace insécable (U+00A0) : sépare les milliers et colle la devise au
 /// montant, sans retour à la ligne entre les deux.
 final nbsp = String.fromCharCode(0x00A0);
 
-/// Montant au format français : « 1 234,50 », suivi de la devise si elle
-/// est connue (« 1 234,50 USD »).
+/// Montant au format français, suivi du symbole de la devise :
+/// « 1 234,50 $ », « 35 000 FC ».
 ///
-/// L'API ne fournit pas encore la devise (DEMANDE AU BACKEND n° 2) : en
-/// attendant, les montants s'affichent sans devise.
-String formatMoney(num amount, {String? currency}) {
-  final cents = (amount * 100).round();
-  final decimals = (cents.abs() % 100).toString().padLeft(2, '0');
-  final grouped = _groupThousands(cents.abs() ~/ 100);
-  final text = '${cents < 0 ? '-' : ''}$grouped,$decimals';
-  if (currency == null || currency.isEmpty) {
-    return text;
+/// La devise est celle des prix du restaurant ([RestaurantSettings], réglée
+/// dans la configuration), sauf si [currency] en indique une autre. Le
+/// franc congolais s'affiche sans centimes.
+String formatMoney(num amount, {Currency? currency}) {
+  final shown = currency ?? restaurantSettings.currency;
+  return '${formatAmount(amount, currency: shown)}$nbsp${shown.symbol}';
+}
+
+/// Le montant seul, sans symbole : « 1 234,50 » (dollar), « 35 000 »
+/// (franc congolais).
+String formatAmount(num amount, {Currency? currency}) {
+  final decimals = (currency ?? restaurantSettings.currency).decimals;
+  var factor = 1;
+  for (var i = 0; i < decimals; i++) {
+    factor *= 10;
   }
-  return '$text$nbsp$currency';
+  final units = (amount * factor).round();
+  final whole = _groupThousands(units.abs() ~/ factor);
+  final sign = units < 0 ? '-' : '';
+  if (decimals == 0) {
+    return '$sign$whole';
+  }
+  final fraction = (units.abs() % factor).toString().padLeft(decimals, '0');
+  return '$sign$whole,$fraction';
 }
 
 /// « 1234567 » → « 1 234 567 » (espaces insécables entre les milliers).
@@ -92,19 +114,25 @@ String quoted(String text) => '«$nbsp$text$nbsp»';
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
 
-/// Heure locale du téléphone : « 14:05 ».
+/// L'heure qu'il est au restaurant à l'instant [instant] (son fuseau
+/// horaire, pas celui du téléphone). Sert à savoir quel jour on est
+/// (« aujourd'hui », les 7 derniers jours…).
+DateTime restaurantWallTime(DateTime instant) =>
+    restaurantSettings.timeZone.wallTime(instant);
+
+/// Heure du restaurant : « 14:05 ».
 String formatTime(DateTime date) {
-  final local = date.toLocal();
-  return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+  final wall = restaurantWallTime(date);
+  return '${_twoDigits(wall.hour)}:${_twoDigits(wall.minute)}';
 }
 
 /// Jour et heure : « aujourd’hui 14:05 », « hier 09:30 » ou « 03/12 14:05 ».
 String formatDateTime(DateTime date, {required DateTime now}) {
-  final local = date.toLocal();
-  final localNow = now.toLocal();
-  final today = DateTime(localNow.year, localNow.month, localNow.day);
-  final day = DateTime(local.year, local.month, local.day);
-  final time = formatTime(local);
+  final wall = restaurantWallTime(date);
+  final wallNow = restaurantWallTime(now);
+  final today = DateTime.utc(wallNow.year, wallNow.month, wallNow.day);
+  final day = DateTime.utc(wall.year, wall.month, wall.day);
+  final time = formatTime(date);
   final difference = today.difference(day).inDays;
   if (difference == 0) {
     return 'aujourd’hui $time';
@@ -112,7 +140,7 @@ String formatDateTime(DateTime date, {required DateTime now}) {
   if (difference == 1) {
     return 'hier $time';
   }
-  return '${_twoDigits(local.day)}/${_twoDigits(local.month)} $time';
+  return '${_twoDigits(wall.day)}/${_twoDigits(wall.month)} $time';
 }
 
 /// Temps écoulé depuis [since] : « à l’instant », « 5 min », « 1 h 05 ».

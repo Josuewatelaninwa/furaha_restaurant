@@ -30,6 +30,9 @@ L'app ne contient aucune adresse de serveur en dur : elle la reçoit au lancemen
 | `REVERB_HOST` | `10.0.2.2` | hôte du serveur Reverb (par défaut : celui de l'API) | F3 |
 | `REVERB_PORT` | `8080` | port de Reverb (8080 par défaut) | F3 |
 | `REVERB_SCHEME` | `ws` | `ws` en développement, `wss` en production | F3 |
+| `RESTAURANT_CURRENCY` | `USD` | devise des prix (`USD` ou `CDF`), la même que `RESTAURANT_CURRENCY` du backend | F10 |
+| `RESTAURANT_OTHER_CURRENCY` | `CDF` | autre devise acceptée à la caisse (vide : aucune) | F10 |
+| `RESTAURANT_TIMEZONE` | `Africa/Lubumbashi` | fuseau du restaurant (UTC+2) : les heures affichées suivent ce fuseau, pas le réglage du téléphone | F10 |
 
 Sans `API_BASE_URL`, l'app affiche un écran qui explique quoi faire. Sans `REVERB_APP_KEY`, l'app fonctionne sans temps réel : les listes se mettent à jour en les tirant vers le bas.
 
@@ -56,14 +59,18 @@ En debug, l'app peut joindre le serveur en HTTP simple, grâce à la configurati
 
 ## Installer l'app sur un téléphone
 
-Pour essayer l'app sur un téléphone sans câble de débogage :
-1. Construisez un APK de test :
+Pour une démonstration, construisez l'APK « profile » : rapide comme la version finale, et il accepte le HTTP simple du réseau local.
+1. Dans `config/dev.json`, `API_BASE_URL` et `REVERB_HOST` contiennent l'adresse du PC qui fait tourner le backend. Avec le point d'accès mobile de Windows (Paramètres › Réseau et Internet › Point d'accès mobile), cette adresse est toujours `192.168.137.1` : le téléphone se connecte au point d'accès du PC, où qu'on soit.
+2. Construisez l'APK :
    ```
-   flutter build apk --debug --dart-define-from-file=config/dev.json
+   flutter build apk --profile --dart-define-from-file=config/dev.json
    ```
-2. Le fichier est créé dans `build/app/outputs/flutter-apk/app-debug.apk`. Copiez-le sur le téléphone (câble USB, partage de fichiers…), puis ouvrez-le. Android demande d'autoriser l'installation depuis cette source.
+3. Le fichier est créé dans `build/app/outputs/flutter-apk/app-profile.apk`. Copiez-le sur le téléphone (câble USB, Bluetooth, WhatsApp…), puis ouvrez-le. Android demande d'autoriser l'installation depuis cette source.
+4. Sur le PC, lancez le backend pour qu'il accepte le réseau : `php artisan serve --host=0.0.0.0 --port=8000` et `php artisan reverb:start --host=0.0.0.0 --port=8080`. Dans son `.env`, `APP_URL` doit valoir `http://192.168.137.1:8000` (liens des QR codes et photos des plats). Autorisez PHP dans le pare-feu Windows (réseaux privés).
 
-La version de test (debug) accepte le HTTP simple du réseau local. La version finale se construit avec `flutter build apk --release`. Elle demande :
+L'app ne parle jamais directement à la base de données : elle passe toujours par l'API, qui vérifie qui demande quoi (rôle, droits), puis lit ou écrit dans la base. Ouvrir la base aux téléphones exposerait toutes les données.
+
+Les versions debug et profile acceptent le HTTP simple du réseau local. La version finale se construit avec `flutter build apk --release`. Elle demande :
 - une API en HTTPS (`API_BASE_URL` en `https://…`, et `REVERB_SCHEME` à `wss`) ;
 - pour le Play Store, une clé de signature, créée une fois et gardée hors du dépôt, comme un mot de passe.
 
@@ -188,3 +195,4 @@ dart run flutter_launcher_icons
 | F7 | Finitions : identité visuelle propre, icône, erreurs réseau, tests | `etape-f7-finitions` | fusionnée |
 | F8 | Images : photos des plats, visionneuse, envoi de photo, avatars | `etape-f8-images` | fusionnée |
 | F9 | Présentations personnalisables : grille, cartes, liste, plan, kanban, tableau, chronologie | `etape-f9-presentations` | fusionnée |
+| F10 | Restaurant : nom partout, devises (dollar, franc congolais), fuseau de Lubumbashi, cartes QR à imprimer | `etape-f10-restaurant` | fusionnée |

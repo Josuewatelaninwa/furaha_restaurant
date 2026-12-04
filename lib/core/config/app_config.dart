@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/config/restaurant_settings.dart';
 
 /// Réglages de l'app fournis au lancement, jamais écrits en dur dans le code.
 ///
@@ -10,6 +11,7 @@ class AppConfig {
   const AppConfig({
     required this.apiBaseUrl,
     this.reverb = const ReverbConfig(),
+    this.restaurant = restaurantSettings,
   });
 
   /// Lit les valeurs données au lancement (`flutter run`, `flutter build`).
@@ -32,6 +34,11 @@ class AppConfig {
   /// mais les listes ne se mettent à jour qu'en les tirant vers le bas).
   final ReverbConfig reverb;
 
+  /// Devise des prix, autre devise acceptée et fuseau horaire du
+  /// restaurant (RESTAURANT_CURRENCY, RESTAURANT_OTHER_CURRENCY,
+  /// RESTAURANT_TIMEZONE).
+  final RestaurantSettings restaurant;
+
   /// Hôte du serveur Reverb : REVERB_HOST, ou à défaut celui de l'API.
   String get reverbHost {
     if (reverb.host.isNotEmpty) {
@@ -48,7 +55,9 @@ class AppConfig {
   final String apiBaseUrl;
 
   /// Les problèmes de configuration, en français. Liste vide si tout va bien.
-  List<String> get problems {
+  List<String> get problems => [..._apiProblems, ...restaurant.problems];
+
+  List<String> get _apiProblems {
     if (apiBaseUrl.isEmpty) {
       return const ['API_BASE_URL n’est pas renseignée.'];
     }

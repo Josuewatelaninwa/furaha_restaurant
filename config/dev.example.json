@@ -3,5 +3,8 @@
   "REVERB_HOST": "10.0.2.2",
   "REVERB_PORT": "8080",
   "REVERB_SCHEME": "ws",
-  "REVERB_APP_KEY": "copiez-ici-la-cle-publique-REVERB_APP_KEY"
+  "REVERB_APP_KEY": "copiez-ici-la-cle-publique-REVERB_APP_KEY",
+  "RESTAURANT_CURRENCY": "USD",
+  "RESTAURANT_OTHER_CURRENCY": "CDF",
+  "RESTAURANT_TIMEZONE": "Africa/Lubumbashi"
 }

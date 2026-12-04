@@ -132,7 +132,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('Tableau de bord'), findsOneWidget);
-    expect(find.text('125${nbsp}000,00'), findsOneWidget);
+    expect(find.text(formatMoney(125000)), findsOneWidget);
     expect(find.text('+12,5$nbsp% par rapport à hier'), findsOneWidget);
     expect(find.text('-5$nbsp% par rapport à hier'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
@@ -167,13 +167,15 @@ void main() {
     );
     expect(find.text('Ventes par jour'), findsOneWidget);
     expect(
-      find.text('Meilleur jour$nbsp: mar. 1${nbsp}déc. · 120,00'),
+      find.text('Meilleur jour$nbsp: mar. 1${nbsp}déc. · ${formatMoney(120)}'),
       findsOneWidget,
     );
     expect(find.byType(DailySalesChart), findsOneWidget);
     // Chaque colonne annonce son jour au toucher.
     expect(
-      find.byTooltip('mar. 1${nbsp}déc. : 120,00 · 3 commandes'),
+      find.byTooltip(
+        'mar. 1${nbsp}déc.$nbsp: ${formatMoney(120)} · 3 commandes',
+      ),
       findsOneWidget,
     );
 
@@ -204,7 +206,7 @@ void main() {
     // Le réseau revient : « Réessayer » recharge le bilan.
     server.on('GET', '/stats/summary', FakeResponse(200, statsSummaryJson()));
     await tap(tester, find.text('Réessayer'));
-    expect(find.text('125${nbsp}000,00'), findsOneWidget);
+    expect(find.text(formatMoney(125000)), findsOneWidget);
   });
 
   testWidgets('rapport du jour en PDF', (tester) async {
@@ -362,7 +364,7 @@ void main() {
         'capacite': 4,
       });
       expect(
-        find.text('Table 2 ajoutée. Imprimez son QR code depuis la planche.'),
+        find.text('Table 2 ajoutée. Touchez-la pour imprimer sa carte QR.'),
         findsOneWidget,
       );
     });
@@ -381,18 +383,16 @@ void main() {
       expect(find.text('Enregistrer'), findsOneWidget);
     });
 
-    testWidgets('régénérer un QR code, puis la planche PDF à imprimer', (
+    testWidgets('régénérer un QR code, puis les cartes QR à imprimer', (
       tester,
     ) async {
-      server
-        ..on(
-          'POST',
-          '/tables/1/qr-code/regenerate',
-          FakeResponse(200, {
-            'data': tableJson(qrUrl: 'http://api.test/commande/xyz'),
-          }),
-        )
-        ..on('GET', '/tables/qr-codes', FakeResponse(200, fakePdf));
+      server.on(
+        'POST',
+        '/tables/1/qr-code/regenerate',
+        FakeResponse(200, {
+          'data': tableJson(qrUrl: 'http://api.test/commande/xyz'),
+        }),
+      );
       await pumpApp(tester);
       await tap(tester, tab('Tables'));
 
@@ -407,15 +407,19 @@ void main() {
       );
       expect(
         find.text(
-          'Nouveau QR code pour la table 1. Imprimez-le depuis la planche '
-          'des QR codes.',
+          'Nouveau QR code pour la table 1. Imprimez sa nouvelle carte et '
+          'remplacez l’ancienne.',
         ),
         findsOneWidget,
       );
 
-      await tap(tester, find.byTooltip('QR codes à imprimer'));
-      expect(find.text('QR codes des tables'), findsOneWidget);
-      expect(pdfTools.rasterized.single, fakePdf);
+      // Les cartes sont fabriquées dans l'app : aucune planche demandée
+      // au backend.
+      await tap(tester, find.byTooltip('Cartes QR à imprimer'));
+      expect(find.text('Cartes QR des tables'), findsOneWidget);
+      expect(String.fromCharCodes(pdfTools.rasterized.single.take(4)), '%PDF');
+      expect(server.requestsTo('GET', '/tables/qr-codes'), isEmpty);
+      expect(find.byTooltip('Wi-Fi des clients'), findsOneWidget);
     });
   });
 
