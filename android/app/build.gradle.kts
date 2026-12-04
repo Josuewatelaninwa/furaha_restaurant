@@ -5,7 +5,9 @@ plugins {
 }
 
 android {
-    namespace = "com.example.furaha_restaurant"
+    // Nom de « package » du code Kotlin de l'app : il correspond au dossier
+    // src/main/kotlin/com/furaha/restaurant/ où se trouve MainActivity.kt.
+    namespace = "com.furaha.restaurant"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +17,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.furaha_restaurant"
+        // Identifiant unique de l'app sur Android (et sur le Play Store).
+        // À ne plus changer après une première installation chez les utilisateurs :
+        // Android y verrait une autre app.
+        applicationId = "com.furaha.restaurant"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
