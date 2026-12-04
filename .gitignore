@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Réglages locaux de développement (adresse du serveur sur votre réseau).
+# Copiez config/dev.example.json en config/dev.json, puis adaptez-le.
+/config/dev.json

@@ -1,8 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Accès au réseau, indispensable pour joindre l'API. Les manifestes debug
+         et profile le déclarent déjà ; ici, il vaut aussi pour la version
+         finale (release). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- android:label : nom affiché sous l'icône de l'app.
+         android:allowBackup="false" : pas de sauvegarde automatique des données
+         de l'app (recommandé par flutter_secure_storage). Restauré sur un autre
+         téléphone, le token chiffré serait illisible, car sa clé de
+         chiffrement ne quitte jamais le téléphone d'origine. -->
     <application
-        android:label="furaha_restaurant"
+        android:label="Furaha Restaurant"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

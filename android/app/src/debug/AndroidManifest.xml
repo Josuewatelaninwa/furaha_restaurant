@@ -4,4 +4,15 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- En debug seulement : autorise le HTTP non chiffré, pour joindre le
+         serveur Laravel de développement (http://10.0.2.2:8000 depuis
+         l'émulateur, ou l'adresse du PC sur le Wi-Fi depuis un téléphone).
+         La version finale (release) n'a pas cette autorisation : elle devra
+         utiliser HTTPS.
+         On passe par un fichier de configuration réseau
+         (res/xml/network_security_config.xml), la méthode recommandée par
+         Android : l'ancien attribut usesCleartextTraffic est déprécié à partir
+         d'Android 17. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

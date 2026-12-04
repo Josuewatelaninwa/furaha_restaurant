@@ -1,0 +1,88 @@
+# Furaha Restaurant — frontend Flutter
+
+## Contexte
+- App Android du personnel de Furaha Restaurant : admin, serveur, cuisinier, caissier. Une seule app, un espace par rôle. Android d'abord.
+- Flutter 3.50.0, Dart 3.14.0. Material vient du paquet material_ui : importer package:material_ui/material_ui.dart, jamais package:flutter/material.dart (déprécié depuis 3.47). Traductions : GlobalMaterialLocalizations.delegates de material_ui.
+- Backend de référence, en lecture seule : C:\Users\Dekens\Desktop\restaurant-api (Laravel 13, API REST /api/v1, Reverb). Une autre session Claude s'en occupe. En cas de doute sur le contrat, lire son code au lieu de supposer : routes/api.php, app/Http/Resources/Api, app/Http/Requests/Api, app/Enums/OrderStatus.php, app/Events, routes/channels.php. Documentation interactive : http://127.0.0.1:8000/docs/api quand le backend tourne.
+- Josué développe le projet et apprend en construisant.
+
+## Règles de travail (non négociables)
+1. Répondre en français, de façon très explicite et pédagogique : pour chaque fichier, commande ou paquet, expliquer ce que c'est et pourquoi on en a besoin.
+2. Ne jamais modifier restaurant-api ni lancer de commande qui écrit dans sa base (migrate, migrate:fresh, db:seed…). La lecture est autorisée.
+3. Git : depuis le 4 décembre 2026, Josué a confié Git et GitHub à Claude (une branche par étape, commits, push, fusion dans main). Après chaque étape, lui résumer ce qui a été fait (voir « Git »).
+4. Paquets : accord général de Josué depuis le 4 décembre 2026. Avant d'en installer un, vérifier sa dernière version et sa compatibilité avec Dart 3.14 et material_ui (pub.dev, essai à blanc), puis expliquer son rôle.
+5. Une étape à la fois, dans l'ordre du plan. Le 4 décembre 2026, Josué a donné le feu vert pour toutes les étapes restantes (F2 à F7).
+6. Secrets : jamais REVERB_APP_SECRET, APP_KEY ni mot de passe dans le code, les logs ou les réponses. Ne pas afficher le .env du backend. Les identifiants des comptes de démonstration restent hors du code : Josué les tape dans l'app.
+7. Si l'API ne fournit pas ce dont un écran a besoin, ou si le code backend contredit le contrat, ne pas contourner : s'arrêter et rédiger un bloc « DEMANDE AU BACKEND ».
+8. Flutter évolue vite : vérifier la documentation actuelle (pub.dev, sources des paquets dans le cache pub) plutôt que se fier à sa mémoire.
+
+## Plan
+F1 Socle (configuration, client API, connexion/déconnexion, token sécurisé, redirection par rôle, identifiant et nom de l'app) · F2 Serveur (tables, menu, prise de commande, mes commandes) · F3 Commandes QR à valider et appels, en temps réel · F4 Cuisine (file en temps réel) · F5 Caisse (encaissement, reçus PDF) · F6 Admin (statistiques, comptes, menu, tables, QR codes) · F7 Finitions (erreurs réseau, icône, tests).
+Chaque étape se termine par flutter analyze et flutter test au vert, puis commit, push et fusion dans main, et un résumé pour Josué.
+
+## Avancement
+- F1 Socle : fusionnée dans main (branche etape-f1-socle).
+- Mettre cette section à jour à la fin de chaque étape.
+
+## Git (confié à Claude depuis le 4 décembre 2026)
+- Dépôt : https://github.com/Josuewatelaninwa/furaha_restaurant (branche principale : main).
+- Une branche par étape, créée depuis main à jour : etape-f1-socle, etape-f2-serveur, etape-f3-qr-appels, etape-f4-cuisine, etape-f5-caisse, etape-f6-admin, etape-f7-finitions.
+- En fin d'étape, quand flutter analyze et flutter test sont au vert : git add -A, git commit (message « Fn : … » terminé par la ligne Co-Authored-By de Claude), git push -u origin <branche>, puis git switch main, git merge --no-ff <branche> et git push origin main. gh (GitHub CLI) n'est pas installé : pas de pull request pour l'instant.
+- Identité Git locale de ce dépôt : Josuewatelaninwa, avec son adresse e-mail noreply GitHub (déjà réglée par git config dans ce dépôt). Ne pas la modifier.
+
+## Commandes utiles
+- flutter pub get : installe les paquets listés dans pubspec.yaml.
+- flutter analyze : doit afficher « No issues found! » (les simples « info » comptent aussi).
+- flutter test : tous les tests au vert.
+- flutter run --dart-define-from-file=config/dev.json, ou F5 dans VS Code (configuration « Furaha (dev) »).
+- Piège Windows : `flutter pub add paquet:^1.2.3` perd le ^, car cmd.exe le supprime. Écrire la contrainte à la main dans pubspec.yaml.
+
+## Décisions prises
+- Gestion d'état : Riverpod (flutter_riverpod 3), sans génération de code.
+- Paquets installés en F1 : flutter_riverpod, dio, flutter_secure_storage, go_router, shared_preferences. Prévus : intl (F2), dart_pusher_channels (F3), chacun soumis à la règle 4.
+- Nom affiché : « Furaha Restaurant ». Identifiant Android : com.furaha.restaurant (applicationId et namespace), définitif une fois l'app publiée.
+- Configuration par --dart-define, jamais d'adresse IP en dur : fichier config/dev.json (non versionné, modèle config/dev.example.json). API_BASE_URL dès F1 ; REVERB_HOST, REVERB_PORT, REVERB_SCHEME, REVERB_APP_KEY (clé publique) en F3.
+- HTTP non chiffré autorisé seulement en debug : android/app/src/debug/AndroidManifest.xml pointe vers res/xml/network_security_config.xml (l'attribut usesCleartextTraffic est déprécié à partir d'Android 17). La release passera en HTTPS.
+- Structure : lib/app (navigation, thème, widgets de la marque), lib/core (client API, stockage du token, configuration, temps réel), lib/features/<domaine> (auth, tables, commandes, cuisine, caisse, appels, admin), chacun découpé en domain / data / application / presentation ; test/ rangé comme lib/.
+- Session : token Sanctum chiffré (flutter_secure_storage, android:allowBackup="false"). Un 401 sur une requête qui portait un token ramène à la connexion avec « Votre session a expiré. Reconnectez-vous. ». Une coupure réseau ne déconnecte jamais.
+- Messages d'erreur : quand l'API envoie un message, l'afficher tel quel. L'app n'écrit son propre texte que si le serveur n'a rien dit (réseau, délai, réponse illisible). Pour une 422, afficher les erreurs sous les champs, pas le message général de Laravel.
+- Textes de l'app : en français, avec vouvoiement, apostrophe typographique ’ et guillemets « » avec espaces insécables. Libellés d'espaces non genrés : Administration, Service en salle, Cuisine, Caisse.
+- Tests : sans paquet de test. Les faux objets (faux serveur HTTP, faux stockages) sont dans test/helpers/fakes.dart.
+- Nommage : code en anglais (User, AuthController), champs JSON tels que l'API les nomme (nom, actif, role), textes affichés en français.
+
+## Identité visuelle (catalogue Dream Company)
+- Polices : Poppins Light, Regular, Medium, Bold (assets/fonts, licence OFL), déclarées dans pubspec.yaml.
+- Logo : assets/images/logo_dc.png, extrait du PDF (790 × 471 px). À remplacer si Josué fournit un fichier de meilleure qualité.
+- Couleurs relevées dans le PDF : fond #0D0D0D, orange #F28C1B, rouge #D8202A, blanc #FFFFFF, gris #DDDDDD et #E8E8E8, pêche #FFD9A0, doré #E9B43A, bleu #1F5ED8. Définies une seule fois dans lib/app/theme/brand_colors.dart.
+- Thèmes clair et sombre (lib/app/theme/app_theme.dart). L'app suit le réglage du téléphone ; chacun peut choisir Système / Clair / Sombre (ThemeModeSelector), choix mémorisé sur l'appareil (shared_preferences).
+- Contraste (WCAG AA) :
+  - en mode clair, l'orange des textes est #A65400 (5,4:1) ; #F28C1B reste pour les boutons et les fonds ;
+  - bouton principal : fond #F28C1B, texte noir, dans les deux modes ;
+  - erreurs : #FF6B6B en sombre, #D8202A en clair ;
+  - le rouge sur noir ne sert qu'aux grands éléments ; sur le bandeau rouge, le petit texte est blanc.
+- Graisses : Bold pour les titres, Medium pour les surtitres, libellés et boutons, Light pour les paragraphes (bodyLarge), Regular pour le texte courant.
+- Motifs (lib/app/widgets/brand_widgets.dart) : titre en deux tons (TwoToneTitle), surtitre orange en capitales espacées (KickerLabel), bandeau rouge avec le slogan (BrandFooterBand), coins arrondis de 12. À venir : puces rouges, encadrés à bordure orange.
+- Aucune couleur ni police en dur dans les écrans : tout passe par le thème (lib/app/theme).
+
+## Temps réel (Reverb, protocole Pusher)
+- Connexion WebSocket : ws://HOTE:8080/app/REVERB_APP_KEY?protocol=7
+- Canaux privés. Autorisation : POST /api/v1/broadcasting/auth, en-têtes Authorization: Bearer TOKEN et Accept: application/json, corps socket_id + channel_name, réponse {auth}.
+- private-commandes : tout le personnel actif. private-appels : admin, serveur, caissier. Le cuisinier ne s'abonne pas à private-appels (il recevrait un 403).
+- Événements, noms exacts : commande.creee {commande}, commande.modifiee {commande}, commande.statut-modifie {commande, ancien_statut}, commande.supprimee {commande_id, table_id, statut}, appel.cree {appel}, appel.traite {appel}. « commande » et « appel » ont la même forme que les réponses REST.
+- Les messages manqués pendant une coupure ne sont pas renvoyés : à chaque reconnexion, recharger les listes par l'API.
+- Aucune notification quand l'app est fermée. Firebase viendra plus tard.
+
+## Communiquer avec la session backend
+Josué fait le relais. Quand il manque quelque chose côté API, écrire :
+
+DEMANDE AU BACKEND
+- Étape et écran :
+- Route ou événement concerné :
+- Ce qui manque ou ne correspond pas :
+- Exemple de JSON attendu :
+
+La session backend répond par un bloc « RÉPONSE DU BACKEND », que Josué colle dans la conversation.
+
+Demandes déjà rédigées (Josué les transmet ; mettre à jour à chaque réponse) :
+- n° 1 (non bloquante) : messages en anglais (429 « Too Many Attempts. », 404, 500) et throttle de /login compté par adresse IP.
+- n° 2 (nécessaire en F2) : exposer la devise et le fuseau horaire, par exemple GET /api/v1/restaurant.
