@@ -41,12 +41,15 @@ abstract final class AppRoutes {
     queryParameters: {'table': '$tableId', 'numero': '$numero'},
   ).toString();
 
+  /// Disponibilité des plats (cuisine, administration).
+  static String menu(UserRole role) => '${homeFor(role)}/menu';
+
   /// Appels des tables (serveur appelé, addition demandée).
   static String calls(UserRole role) => '${homeFor(role)}/appels';
 
   /// Espaces qui ont déjà la liste et le détail des commandes : seuls eux
   /// proposent « Voir » dans les notifications. Complété à chaque étape.
-  static const rolesWithOrders = {UserRole.serveur};
+  static const rolesWithOrders = {UserRole.serveur, UserRole.cuisinier};
 
   /// Espaces qui ont déjà l'écran des appels.
   static const rolesWithCalls = {UserRole.serveur};

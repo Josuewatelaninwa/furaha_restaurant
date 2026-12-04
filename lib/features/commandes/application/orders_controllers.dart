@@ -61,13 +61,16 @@ class OrdersListController extends AsyncNotifier<OrdersPage> {
   OrdersRepository get _repository => ref.read(ordersRepositoryProvider);
 
   @override
-  Future<OrdersPage> build() async =>
-      OrdersPage.first(await ref.watch(ordersRepositoryProvider).list(query));
+  Future<OrdersPage> build() async => OrdersPage.first(
+    await ref
+        .watch(ordersRepositoryProvider)
+        .list(query, perPage: query.perPage),
+  );
 
   /// « Tirer pour actualiser ». En cas d'échec, la liste affichée reste en
   /// place et l'erreur remonte à l'écran (qui affiche un message).
   Future<void> refresh() async {
-    final page = await _repository.list(query);
+    final page = await _repository.list(query, perPage: query.perPage);
     if (ref.mounted) {
       state = AsyncData(OrdersPage.first(page));
     }
@@ -81,7 +84,11 @@ class OrdersListController extends AsyncNotifier<OrdersPage> {
     }
     state = AsyncData(current.copyWith(isLoadingMore: true));
     try {
-      final next = await _repository.list(query, page: current.currentPage + 1);
+      final next = await _repository.list(
+        query,
+        page: current.currentPage + 1,
+        perPage: query.perPage,
+      );
       if (ref.mounted) {
         state = AsyncData(current.append(next));
       }

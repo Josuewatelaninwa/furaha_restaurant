@@ -15,7 +15,11 @@ class OrdersQuery {
     this.type,
     this.tableId,
     this.date,
+    this.perPage = 20,
   });
+
+  /// Nombre de commandes par page (100 au plus, limite de l'API).
+  final int perPage;
 
   final List<OrderStatus> statuses;
   final OrderType? type;
@@ -33,7 +37,7 @@ class OrdersQuery {
     'date': ?date,
   };
 
-  String get _key => toQueryParameters().toString();
+  String get _key => '${toQueryParameters()} $perPage';
 
   @override
   bool operator ==(Object other) => other is OrdersQuery && other._key == _key;

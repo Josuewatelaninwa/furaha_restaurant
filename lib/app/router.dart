@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/shells/serveur_shell.dart';
+import 'package:furaha_restaurant/app/shells/space_shell.dart';
 import 'package:furaha_restaurant/app/widgets/role_home_placeholder.dart';
 import 'package:furaha_restaurant/features/appels/presentation/service_calls_screen.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
@@ -10,6 +11,8 @@ import 'package:furaha_restaurant/features/auth/presentation/splash_screen.dart'
 import 'package:furaha_restaurant/features/commandes/presentation/order_detail_screen.dart';
 import 'package:furaha_restaurant/features/commandes/presentation/order_editor_screen.dart';
 import 'package:furaha_restaurant/features/commandes/presentation/orders_screen.dart';
+import 'package:furaha_restaurant/features/cuisine/presentation/kitchen_queue_screen.dart';
+import 'package:furaha_restaurant/features/cuisine/presentation/menu_availability_screen.dart';
 import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,12 +66,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
       _serviceSpace(rootKey),
+      // L'accueil de la cuisine est sa file de commandes.
+      GoRoute(
+        path: AppRoutes.cuisine,
+        redirect: (_, _) => AppRoutes.orders(UserRole.cuisinier),
+      ),
+      _kitchenSpace(rootKey),
       // Espaces dont les écrans arrivent aux étapes suivantes.
-      for (final role in [
-        UserRole.cuisinier,
-        UserRole.caissier,
-        UserRole.admin,
-      ])
+      for (final role in [UserRole.caissier, UserRole.admin])
         GoRoute(
           path: AppRoutes.homeFor(role),
           builder: (_, _) => RoleHomePlaceholder(role: role),
@@ -114,6 +119,47 @@ RouteBase _serviceSpace(GlobalKey<NavigatorState> rootKey) {
           GoRoute(
             path: AppRoutes.calls(role),
             builder: (_, _) => const ServiceCallsScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// L'espace Cuisine : la file des commandes et la disponibilité des plats.
+RouteBase _kitchenSpace(GlobalKey<NavigatorState> rootKey) {
+  const role = UserRole.cuisinier;
+  return StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) => SpaceShell(
+      navigationShell: navigationShell,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.soup_kitchen_outlined),
+          selectedIcon: Icon(Icons.soup_kitchen),
+          label: 'File',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.restaurant_menu_outlined),
+          selectedIcon: Icon(Icons.restaurant_menu),
+          label: 'Menu',
+        ),
+      ],
+    ),
+    branches: [
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.orders(role),
+            builder: (_, _) => const KitchenQueueScreen(),
+            routes: [orderDetailRoute(rootKey, role)],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.menu(role),
+            builder: (_, _) => const MenuAvailabilityScreen(),
           ),
         ],
       ),
