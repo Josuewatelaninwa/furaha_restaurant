@@ -63,6 +63,18 @@ abstract final class AppRoutes {
   /// Appels des tables (serveur appelé, addition demandée).
   static String calls(UserRole role) => '${homeFor(role)}/appels';
 
+  /// Réservations de tables (service en salle, administration). Avec
+  /// [pending] : directement les demandes à confirmer, toutes dates.
+  static String reservations(UserRole role, {bool pending = false}) => Uri(
+    path: '${homeFor(role)}/reservations',
+    queryParameters: pending
+        ? const {'filtre': pendingReservationsFilter}
+        : null,
+  ).toString();
+
+  /// Valeur du paramètre « filtre » qui ouvre les demandes à confirmer.
+  static const pendingReservationsFilter = 'a-confirmer';
+
   /// Tableau de bord (administration).
   static String dashboard(UserRole role) => '${homeFor(role)}/tableau-de-bord';
 
@@ -111,6 +123,10 @@ abstract final class AppRoutes {
     UserRole.caissier,
     UserRole.admin,
   };
+
+  /// Espaces qui gèrent les réservations : l'API refuse les autres (403),
+  /// et seuls eux écoutent le canal private-reservations.
+  static const rolesWithReservations = {UserRole.serveur, UserRole.admin};
 
   /// Nouvelle commande à emporter.
   static String newTakeawayOrder(UserRole role) =>

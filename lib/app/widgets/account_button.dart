@@ -7,6 +7,7 @@ import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/theme_mode_selector.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
+import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +79,24 @@ class AccountSheet extends ConsumerWidget {
             Text('Thème de l’application', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             const ThemeModeSelector(),
+            // Sons des appels : seulement pour les rôles qui reçoivent les
+            // appels des tables (pas la cuisine).
+            if (user != null && AppRoutes.rolesWithCalls.contains(user.role))
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Sons des appels'),
+                subtitle: const Text(
+                  'Un son quand une table appelle un serveur ou demande '
+                  'l’addition. Réglage retenu sur cet appareil.',
+                ),
+                value: ref.watch(callSoundsEnabledProvider),
+                onChanged: (enabled) => unawaited(
+                  ref
+                      .read(callSoundsEnabledProvider.notifier)
+                      .setEnabled(enabled: enabled),
+                ),
+              ),
             const SizedBox(height: 24),
             Text('Présentation des listes', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),

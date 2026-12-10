@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/app/theme/brand_colors.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,8 +110,14 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
                     for (final (index, page) in pages.indexed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
+                        // Une feuille blanche sous chaque page : le paquet
+                        // printing rend les pages sur un fond transparent,
+                        // et les PDF ne peignent pas leur fond. Sans elle, le
+                        // texte noir serait illisible en mode sombre.
+                        // L'impression et le partage ne passent pas par ici.
                         child: DecoratedBox(
                           decoration: BoxDecoration(
+                            color: BrandColors.white,
                             border: Border.all(
                               color: Theme.of(context)
                                   .colorScheme

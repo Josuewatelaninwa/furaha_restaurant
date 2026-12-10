@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furaha_restaurant/app/app.dart';
+import 'package:furaha_restaurant/core/audio/sound_player.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/riverpod_retry.dart';
 
@@ -26,7 +27,12 @@ void main() {
     realtime = FakeRealtimeClient();
   });
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    FakeSoundPlayer? soundPlayer,
+    FakeCallSoundsStore? callSoundsStore,
+    bool soundNeedsUnlock = false,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         retry: noAutomaticRetry,
@@ -34,6 +40,9 @@ void main() {
           server: server,
           storage: FakeTokenStorage(validSession),
           realtime: realtime,
+          soundPlayer: soundPlayer,
+          callSoundsStore: callSoundsStore,
+          soundNeedsUnlock: soundNeedsUnlock,
         ),
         child: const FurahaApp(),
       ),
@@ -125,6 +134,67 @@ void main() {
     expect(server.requestsTo('PATCH', '/service-calls/4/handle'), hasLength(1));
     expect(find.text('Appel pris en charge.'), findsOneWidget);
     expect(find.text('Aucun appel en attente.'), findsOneWidget);
+  });
+
+  testWidgets('appels des tables : un son par appel, jamais deux fois', (
+    tester,
+  ) async {
+    final player = FakeSoundPlayer();
+    await pumpApp(tester, soundPlayer: player);
+    // Appels créés il y a 30 secondes (l'heure des tests est 9 h UTC).
+    const justNow = '2026-12-03T08:59:30.000000Z';
+    final call = serviceCallJson(id: 8, createdAt: justNow);
+
+    realtime.emit('appel.cree', {'appel': call});
+    await tester.pumpAndSettle();
+    expect(find.text('Table 3 appelle un serveur.'), findsOneWidget);
+    expect(player.played, [AppSound.waiterCall]);
+
+    // Le même appel reçu une seconde fois : pas de second son.
+    realtime.emit('appel.cree', {'appel': call});
+    await tester.pumpAndSettle();
+    expect(player.played, [AppSound.waiterCall]);
+
+    // Les bandeaux restent 6 secondes chacun, l'un après l'autre.
+    for (var i = 0; i < 2; i++) {
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+    }
+    realtime.emit('appel.cree', {
+      'appel': serviceCallJson(id: 9, type: 'addition', createdAt: justNow),
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Table 3 demande l’addition.'), findsOneWidget);
+    expect(player.played, [AppSound.waiterCall, AppSound.billRequest]);
+  });
+
+  testWidgets('Mon compte : « Sons des appels » coupe le son, pas le '
+      'bandeau', (tester) async {
+    final player = FakeSoundPlayer();
+    final store = FakeCallSoundsStore();
+    await pumpApp(tester, soundPlayer: player, callSoundsStore: store);
+
+    await tap(tester, find.byTooltip('Mon compte'));
+    await tap(tester, find.text('Sons des appels'));
+    expect(store.saved, isFalse);
+
+    realtime.emit('appel.cree', {
+      'appel': serviceCallJson(id: 8, createdAt: '2026-12-03T08:59:30Z'),
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Table 3 appelle un serveur.'), findsOneWidget);
+    expect(player.played, isEmpty);
+  });
+
+  testWidgets('navigateur : « Activer les sons » une fois, puis un son de '
+      'confirmation', (tester) async {
+    final player = FakeSoundPlayer();
+    await pumpApp(tester, soundPlayer: player, soundNeedsUnlock: true);
+
+    expect(find.text('Activer les sons'), findsOneWidget);
+    await tap(tester, find.text('Activer les sons'));
+    expect(player.played, [AppSound.waiterCall]);
+    expect(find.text('Activer les sons'), findsNothing);
   });
 
   testWidgets('appel déjà pris (409) : le message de l’API est affiché', (

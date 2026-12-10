@@ -10,6 +10,7 @@ import 'package:furaha_restaurant/features/admin/data/stats_repository.dart';
 import 'package:furaha_restaurant/features/admin/domain/stats.dart';
 import 'package:furaha_restaurant/features/admin/presentation/widgets/dashboard_widgets.dart';
 import 'package:furaha_restaurant/features/appels/data/service_calls_repository.dart';
+import 'package:furaha_restaurant/features/reservations/data/reservations_repository.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +43,8 @@ enum StatsPeriod {
 }
 
 /// Le tableau de bord de l'administration : chiffres clés, ventes par jour,
-/// plats les plus vendus, et les raccourcis du quotidien (appels, rapport).
+/// plats les plus vendus, et les raccourcis du quotidien (appels,
+/// réservations, rapport).
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -120,7 +122,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-/// Les raccourcis : appels en attente et rapport du jour.
+/// Les raccourcis : appels en attente, réservations à confirmer et rapport
+/// du jour.
 class _Shortcuts extends ConsumerWidget {
   const _Shortcuts({required this.today});
 
@@ -130,6 +133,7 @@ class _Shortcuts extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final calls = ref.watch(pendingCallsCountProvider).value ?? 0;
+    final reservations = ref.watch(pendingReservationsCountProvider).value ?? 0;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -150,6 +154,26 @@ class _Shortcuts extends ConsumerWidget {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.calls(UserRole.admin)),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: CountBadge(
+              count: reservations,
+              icon: Icons.event_note_outlined,
+            ),
+            title: const Text('Réservations'),
+            subtitle: Text(
+              reservations == 0
+                  ? 'Aucune demande à confirmer'
+                  : reservations == 1
+                  ? '1 demande à confirmer'
+                  : '$reservations demandes à confirmer',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            // Un onglet de l'administration : on y passe, sans empiler.
+            onTap: () => context.go(
+              AppRoutes.reservations(UserRole.admin, pending: true),
+            ),
           ),
           const Divider(height: 1),
           ListTile(

@@ -16,8 +16,13 @@ class ConfigErrorScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const BrandLogo(height: 48),
-            const SizedBox(height: 24),
+            // Symbole seul (écran d'état) ; la liste étire ses enfants, Align
+            // garde au logo sa propre taille.
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: BrandLogo.symbol(size: 48),
+            ),
+            const SizedBox(height: 12),
             const KickerLabel('Configuration'),
             const SizedBox(height: 8),
             const TwoToneTitle(

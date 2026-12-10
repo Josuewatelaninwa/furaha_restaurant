@@ -129,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       const Align(
                         alignment: Alignment.centerLeft,
-                        child: BrandLogo(height: 56),
+                        child: BrandLogo.compact(width: 120),
                       ),
                       const SizedBox(height: 24),
                       const KickerLabel('Espace personnel'),
@@ -236,7 +236,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Encadré de message : erreur (rouge) ou information (pêche).
+/// Encadré de message : erreur (fond teinté de rouge) ou information (fond
+/// teinté de doré).
 class _Notice extends StatelessWidget {
   const _Notice({required this.message, required this.isError});
 

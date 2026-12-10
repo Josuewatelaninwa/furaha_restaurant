@@ -12,10 +12,14 @@ class SpaceShell extends StatelessWidget {
     super.key,
     required this.navigationShell,
     required this.destinations,
+    this.labelBehavior,
   });
 
   final StatefulNavigationShell navigationShell;
   final List<NavigationDestination> destinations;
+
+  /// Affichage des noms des onglets (par défaut : toujours visibles).
+  final NavigationDestinationLabelBehavior? labelBehavior;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +33,7 @@ class SpaceShell extends StatelessWidget {
           NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             destinations: destinations,
+            labelBehavior: labelBehavior,
             // Toucher l'onglet déjà ouvert ramène à son premier écran.
             onDestinationSelected: (index) => navigationShell.goBranch(
               index,

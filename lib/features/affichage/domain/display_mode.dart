@@ -56,6 +56,11 @@ enum DisplayModule {
     DisplayMode.cards,
     DisplayMode.list,
   ]),
+  reservations('reservations', 'Réservations', 'des réservations', [
+    DisplayMode.cards,
+    DisplayMode.list,
+    DisplayMode.kanban,
+  ]),
   staff('comptes', 'Comptes', 'des comptes', [
     DisplayMode.cards,
     DisplayMode.table,
@@ -96,7 +101,14 @@ enum DisplayModule {
 
   /// Les listes que voit chaque rôle dans son espace.
   static List<DisplayModule> forRole(UserRole role) => switch (role) {
-    UserRole.serveur => const [tables, orders, menuItems, history, payments],
+    UserRole.serveur => const [
+      tables,
+      orders,
+      reservations,
+      menuItems,
+      history,
+      payments,
+    ],
     UserRole.cuisinier => const [orders, menuItems, history],
     UserRole.caissier => const [orders, payments, history],
     UserRole.admin => values,
@@ -111,6 +123,7 @@ enum DisplayModule {
     orders =>
       role == UserRole.cuisinier ? DisplayMode.kanban : DisplayMode.cards,
     history => DisplayMode.timeline,
+    reservations => DisplayMode.cards,
     menuItems || categories || staff || payments => DisplayMode.list,
   };
 }

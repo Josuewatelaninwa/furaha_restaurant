@@ -19,7 +19,7 @@ class ThemeModeSelector extends ConsumerWidget {
         ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
       ],
       selected: {mode},
-      // Pas de coche : la couleur orange suffit à montrer le choix, et les
+      // Pas de coche : la couleur dorée suffit à montrer le choix, et les
       // trois libellés tiennent ainsi sur les petits écrans.
       showSelectedIcon: false,
       onSelectionChanged: (selection) => ref

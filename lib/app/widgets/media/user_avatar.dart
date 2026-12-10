@@ -3,7 +3,7 @@ import 'package:furaha_restaurant/app/widgets/media/network_photo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// L'avatar rond d'un membre du personnel : sa photo de profil si l'API en
-/// donne une, sinon ses initiales sur une couleur de la charte.
+/// donne une, sinon ses initiales sur une couleur du thème.
 ///
 /// L'API ne gère pas encore de photo de profil (DEMANDE AU BACKEND n° 3) :
 /// [imageUrl] est prêt pour le jour où elle en fournira une. En attendant,
@@ -66,10 +66,11 @@ class UserAvatar extends StatelessWidget {
             padding: EdgeInsets.all(size * 0.15),
             child: Text(
               initialsOf(name),
+              // Taille proportionnelle à l'avatar ; police et graisse du
+              // thème (Manrope semi-gras).
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.foreground,
                 fontSize: size * 0.38,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),

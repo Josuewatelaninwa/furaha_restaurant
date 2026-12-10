@@ -6,6 +6,7 @@ import 'package:furaha_restaurant/app/router.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
 import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/features/admin/data/stats_repository.dart';
+import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
 import 'package:furaha_restaurant/features/appels/data/service_calls_repository.dart';
 import 'package:furaha_restaurant/features/appels/domain/service_call.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
@@ -13,6 +14,8 @@ import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/caisse/data/caisse_repository.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+import 'package:furaha_restaurant/features/reservations/data/reservations_repository.dart';
+import 'package:furaha_restaurant/features/reservations/domain/reservation.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,7 +36,8 @@ class RealtimeNotice {
 /// - serveur : une de ses commandes est prête ;
 /// - cuisine : une commande arrive en cuisine ;
 /// - caisse : une commande servie est à encaisser ;
-/// - serveur, caisse et admin : une table appelle ou demande l'addition.
+/// - serveur, caisse et admin : une table appelle ou demande l'addition ;
+/// - serveur et admin : un client demande une réservation par QR code.
 RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
   final role = user.role;
   switch (event.name) {
@@ -90,6 +94,21 @@ RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
             ? AppRoutes.calls(role)
             : null,
       );
+    case 'reservation.creee':
+      final reservation = _tryParse(
+        () => Reservation.fromJson(event.data.requireMap('reservation')),
+      );
+      // Une réservation saisie par un collègue ne mérite pas d'alerte :
+      // seules les demandes des clients (QR code) sont à traiter.
+      if (reservation == null ||
+          reservation.origine != ReservationOrigin.qr ||
+          !AppRoutes.rolesWithReservations.contains(role)) {
+        return null;
+      }
+      return RealtimeNotice(
+        'Demande de réservation · ${reservation.summary}',
+        route: AppRoutes.reservations(role, pending: true),
+      );
     default:
       return null;
   }
@@ -103,8 +122,8 @@ T? _tryParse<T>(T Function() parse) {
   }
 }
 
-/// Écoute le temps réel pour toute l'app : met à jour les listes et
-/// affiche les notifications.
+/// Écoute le temps réel pour toute l'app : met à jour les listes, affiche
+/// les notifications et fait sonner les appels des tables.
 ///
 /// Placé au-dessus de toutes les pages (MaterialApp.builder) : il reste
 /// actif quel que soit l'écran ouvert.
@@ -115,11 +134,28 @@ class RealtimeScope extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(realtimeEventsProvider, (_, next) {
-      if (next case AsyncData(:final value)) {
-        _onEvent(context, ref, value);
-      }
-    });
+    ref
+      ..listen(realtimeEventsProvider, (_, next) {
+        if (next case AsyncData(:final value)) {
+          _onEvent(context, ref, value);
+        }
+      })
+      // Navigateur : proposer « Activer les sons » en début de session.
+      ..listen(soundUnlockPromptProvider, (_, show) {
+        // Après l'image en cours : on ne modifie pas l'affichage pendant
+        // qu'il se construit.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) {
+            return;
+          }
+          final messenger = ScaffoldMessenger.of(context);
+          if (show) {
+            _showSoundUnlock(messenger, ref);
+          } else {
+            messenger.hideCurrentMaterialBanner();
+          }
+        });
+      });
     return child;
   }
 
@@ -129,6 +165,9 @@ class RealtimeScope extends ConsumerWidget {
       return;
     }
     _refresh(ref, event);
+    // Le son d'un nouvel appel (une seule fois par appel, jamais pour la
+    // cuisine ni si le réglage « Sons des appels » est coupé).
+    ref.read(callSoundAlertsProvider).onEvent(event);
     final notice = noticeFor(event, user);
     if (notice != null) {
       _show(context, ref, notice);
@@ -142,6 +181,9 @@ class RealtimeScope extends ConsumerWidget {
         name.startsWith('commande.') || name == RealtimeEvent.reconnectedName;
     final callsChanged =
         name.startsWith('appel.') || name == RealtimeEvent.reconnectedName;
+    final reservationsChanged =
+        name.startsWith('reservation.') ||
+        name == RealtimeEvent.reconnectedName;
     if (ordersChanged) {
       ref
         ..invalidate(ordersListProvider)
@@ -160,6 +202,11 @@ class RealtimeScope extends ConsumerWidget {
       ref
         ..invalidate(serviceCallsProvider)
         ..invalidate(pendingCallsCountProvider);
+    }
+    if (reservationsChanged) {
+      ref
+        ..invalidate(reservationsProvider)
+        ..invalidate(pendingReservationsCountProvider);
     }
   }
 
@@ -209,6 +256,33 @@ class RealtimeScope extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Le bandeau « Activer les sons », en haut de l'écran : le navigateur
+/// bloque le son tant que l'utilisateur n'a pas touché la page.
+void _showSoundUnlock(ScaffoldMessengerState messenger, WidgetRef ref) {
+  final controller = ref.read(soundUnlockPromptProvider.notifier);
+  messenger
+    ..hideCurrentMaterialBanner()
+    ..showMaterialBanner(
+      MaterialBanner(
+        leading: const Icon(Icons.volume_up_outlined),
+        content: const Text(
+          'Votre navigateur bloque les sons tant que vous n’avez pas touché '
+          'la page. Activez-les pour entendre les appels des tables.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: controller.dismiss,
+            child: const Text('Plus tard'),
+          ),
+          TextButton(
+            onPressed: () => unawaited(controller.unlock()),
+            child: const Text('Activer les sons'),
+          ),
+        ],
+      ),
+    );
 }
 
 /// Bandeau discret affiché quand la connexion temps réel est perdue.

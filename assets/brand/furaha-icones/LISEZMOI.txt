@@ -1,0 +1,43 @@
+FURAHA RESTAURANT - ICONES
+==========================
+
+symbole/              Le symbole seul, fond transparent (SVG vectoriel + PNG 1024 px)
+                      couleur-fond-sombre | couleur-fond-clair | mono-blanc | mono-noir
+application/          Icone principale 1024 px (carre plein, le telephone applique son masque)
+                      furaha-play-store-512.png : format exige par Google Play
+android-adaptative/   Icone adaptative Android 8+ : avant-plan transparent (symbole dans la zone
+                      de securite), fond #101010, et version monochrome pour les icones
+                      thematiques d'Android 13+
+android-mipmap/       ic_launcher.png et ic_launcher_round.png pour chaque densite
+                      (a copier dans android/app/src/main/res/ si vous ne passez pas par
+                      flutter_launcher_icons). Sous 144 px, version simplifiee (sans coeur doré).
+web/                  favicon et icones pour Flutter web (a copier dans le dossier web/ du projet)
+petites-tailles/      Versions simplifiees 64 et 32 px (notifications, favoris)
+
+Couleur de fond de l'icone : #101010
+
+INTEGRATION FLUTTER (paquet flutter_launcher_icons)
+---------------------------------------------------
+1. Copier dans le projet Flutter : assets/icon/furaha-app-icon-1024.png,
+   assets/icon/furaha-adaptive-foreground-1024.png, assets/icon/furaha-adaptive-monochrome-1024.png
+2. Dans pubspec.yaml :
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.0
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/furaha-app-icon-1024.png"
+  adaptive_icon_background: "#101010"
+  adaptive_icon_foreground: "assets/icon/furaha-adaptive-foreground-1024.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/furaha-adaptive-monochrome-1024.png"
+  web:
+    generate: true
+    image_path: "assets/icon/furaha-app-icon-1024.png"
+    background_color: "#101010"
+    theme_color: "#101010"
+
+3. Lancer : dart run flutter_launcher_icons
+   (adaptive_icon_foreground_inset: 0 car le symbole est deja place dans la zone de securite)

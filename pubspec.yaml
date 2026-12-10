@@ -19,8 +19,6 @@ dependencies:
   # Composants Material (boutons, champs, thèmes). Depuis Flutter 3.47, ils
   # sont dans ce paquet et non plus dans package:flutter/material.dart.
   material_ui: ^1.12.0
-  # Icônes de style iOS (fournies par le modèle de projet).
-  cupertino_icons: ^1.0.8
   # Gestion de l'état partagé de l'app (session, thème…).
   flutter_riverpod: ^3.5.0
   # Client HTTP pour parler à l'API Laravel.
@@ -40,61 +38,100 @@ dependencies:
   pdf: ^3.13.1
   # Choisir une photo (galerie ou appareil photo) : photos des plats.
   image_picker: ^1.2.4
+  # Afficher les logos vectoriels (.svg) de l'identité visuelle, nets à
+  # toutes les tailles : SvgPicture.asset.
+  flutter_svg: ^2.5.1
+  # Jouer un son court quand une table appelle un serveur ou demande
+  # l'addition. Utilise le lecteur audio du téléphone (aucun moteur audio
+  # embarqué) : plus léger que just_audio ou flutter_soloud.
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   # Règles d'analyse recommandées, vérifiées par « flutter analyze ».
   flutter_lints: ^6.0.0
-  # Génère les icônes de l'app (Android, web) à partir de assets/branding/icon :
-  # « dart run flutter_launcher_icons ». Outil de développement seulement.
+  # Génère les icônes de l'app (Android, web) à partir des images de
+  # assets/brand/furaha-icones : « dart run flutter_launcher_icons ».
+  # Outil de développement seulement.
   flutter_launcher_icons: ^0.14.4
 
 flutter:
   # Inclut la police des icônes Material (Icons.xxx).
   uses-material-design: true
 
-  # Images embarquées dans l'app (inventaire et licences : assets/README.md).
-  # Les sources des icônes (assets/branding/icon) ne sont pas embarquées :
-  # elles ne servent qu'à flutter_launcher_icons.
+  # Images embarquées dans l'app : les logos officiels de Furaha Restaurant
+  # (règles d'usage : IDENTITE_VISUELLE.md ; inventaire : assets/README.md).
+  # Les 12 fichiers SVG sont déclarés un par un : déclarer un dossier
+  # embarquerait aussi les PNG qui s'y trouvent (environ 760 Ko), que l'app
+  # n'utilise pas. Chaque chemin correspond à une constante de BrandAssets
+  # (lib/app/theme/brand_assets.dart). Les images de
+  # assets/brand/furaha-icones/application/ et android-adaptative/ ne sont
+  # pas embarquées : elles ne servent qu'à flutter_launcher_icons.
   assets:
-    - assets/branding/logo/
+    # Logo horizontal : cartes QR en PDF.
+    - assets/brand/furaha-logos/horizontal/furaha-logo-horizontal-couleur-fond-sombre.svg
+    - assets/brand/furaha-logos/horizontal/furaha-logo-horizontal-couleur-fond-clair.svg
+    - assets/brand/furaha-logos/horizontal/furaha-logo-horizontal-mono-blanc.svg
+    - assets/brand/furaha-logos/horizontal/furaha-logo-horizontal-mono-noir.svg
+    # Logo compact : démarrage et connexion.
+    - assets/brand/furaha-logos/compact/furaha-logo-compact-couleur-fond-sombre.svg
+    - assets/brand/furaha-logos/compact/furaha-logo-compact-couleur-fond-clair.svg
+    - assets/brand/furaha-logos/compact/furaha-logo-compact-mono-blanc.svg
+    - assets/brand/furaha-logos/compact/furaha-logo-compact-mono-noir.svg
+    # Symbole seul : petits espaces (erreur de configuration).
+    - assets/brand/furaha-icones/symbole/furaha-symbole-couleur-fond-sombre.svg
+    - assets/brand/furaha-icones/symbole/furaha-symbole-couleur-fond-clair.svg
+    - assets/brand/furaha-icones/symbole/furaha-symbole-mono-blanc.svg
+    - assets/brand/furaha-icones/symbole/furaha-symbole-mono-noir.svg
+    # Sons des appels des tables (créés pour le projet, voir assets/README.md).
+    - assets/sounds/
 
-  # Police Poppins (libre), en 4 graisses.
-  # Licence libre SIL OFL : voir assets/fonts/OFL.txt.
+  # Polices de l'identité visuelle, fournies avec l'app (aucun
+  # téléchargement : elles marchent sans Internet). Fichiers de Google Fonts,
+  # licence libre SIL OFL : voir assets/fonts/OFL-Fraunces.txt et
+  # assets/fonts/OFL-Manrope.txt.
   fonts:
-    - family: Poppins
+    # Fraunces semi-gras : titres et grands chiffres.
+    - family: Fraunces
       fonts:
-        - asset: assets/fonts/Poppins-Light.ttf
-          weight: 300
-        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600
+    # Manrope : texte courant, boutons, formulaires, tableaux.
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Poppins-Medium.ttf
+        - asset: assets/fonts/Manrope-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Poppins-Bold.ttf
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700
 
-# Configuration de flutter_launcher_icons. Pour changer l'icône : remplacer
-# les images de assets/branding/icon (1024 × 1024), puis relancer
-# « dart run flutter_launcher_icons ».
+# Configuration de flutter_launcher_icons (les images viennent de
+# assets/brand/furaha-icones, à ne jamais modifier). Pour régénérer les
+# icônes : « dart run flutter_launcher_icons ».
 flutter_launcher_icons:
-  image_path: "assets/branding/icon/app_icon.png"
   android: true
   min_sdk_android: 21
-  # Android 8 et plus : fond noir de la charte + logo, découpés selon la
-  # forme d'icône du téléphone ; silhouette pour les icônes à thème.
-  adaptive_icon_background: "#0D0D0D"
-  adaptive_icon_foreground: "assets/branding/icon/app_icon_foreground.png"
-  adaptive_icon_monochrome: "assets/branding/icon/app_icon_monochrome.png"
-  # Le logo de app_icon_foreground.png tient déjà dans la zone sûre : pas de
-  # marge en plus.
+  # Icône carrée pleine (Android 7 et moins, et base de la version web).
+  image_path: "assets/brand/furaha-icones/application/furaha-app-icon-1024.png"
+  # Android 8 et plus : fond noir de la marque + symbole, découpés selon la
+  # forme d'icône du téléphone ; silhouette pour les icônes à thème
+  # (Android 13 et plus).
+  adaptive_icon_background: "#101010"
+  adaptive_icon_foreground: "assets/brand/furaha-icones/android-adaptative/furaha-adaptive-foreground-1024.png"
+  # Le symbole est déjà placé dans la zone de sécurité : pas de marge en plus.
   adaptive_icon_foreground_inset: 0
-  # Icônes iOS générées une fois (Android d'abord). L'outil modifie à tort
-  # ios/Runner.xcodeproj/project.pbxproj (bogue connu de la 0.14.4) : si on
-  # repasse à true, annuler ensuite cette modification avec git.
-  ios: false
+  adaptive_icon_monochrome: "assets/brand/furaha-icones/android-adaptative/furaha-adaptive-monochrome-1024.png"
+  # iOS : même icône carrée que pour Android et le web. Attention, la
+  # version 0.14.4 de l'outil modifie à tort
+  # ios/Runner.xcodeproj/project.pbxproj : après la génération, annuler ce
+  # seul fichier avec « git checkout -- ios/Runner.xcodeproj/project.pbxproj ».
+  ios: true
   web:
     generate: true
-    image_path: "assets/branding/icon/app_icon.png"
-    background_color: "#0D0D0D"
-    theme_color: "#F28C1B"
+    image_path: "assets/brand/furaha-icones/application/furaha-app-icon-1024.png"
+    background_color: "#101010"
+    theme_color: "#101010"

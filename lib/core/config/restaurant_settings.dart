@@ -125,6 +125,19 @@ class RestaurantTimeZone {
   /// une date dont l'année, le jour, l'heure et les minutes sont ceux du
   /// restaurant, quel que soit le réglage du téléphone.
   DateTime wallTime(DateTime instant) => instant.toUtc().add(offset);
+
+  /// L'inverse de [wallTime] : l'instant où les horloges du restaurant
+  /// affichent l'année, le jour, l'heure et les minutes de [wall].
+  DateTime instantAt(DateTime wall) => DateTime.utc(
+    wall.year,
+    wall.month,
+    wall.day,
+    wall.hour,
+    wall.minute,
+  ).subtract(offset);
+
+  /// Le décalage au format ISO 8601 : « +02:00 ».
+  String get isoOffset => offsetLabel.substring(3);
 }
 
 /// Les réglages d'affichage du restaurant.

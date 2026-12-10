@@ -25,13 +25,9 @@ class SplashScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const BrandLogo(height: 96),
-                  const SizedBox(height: 24),
-                  Text(
-                    BrandTexts.appName,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall,
-                  ),
+                  // Logo compact : il porte déjà le nom du restaurant, on
+                  // ne le réécrit pas en dessous.
+                  const BrandLogo.compact(width: 160),
                   const SizedBox(height: 32),
                   if (auth is AuthStartupError) ...[
                     Icon(

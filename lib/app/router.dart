@@ -25,6 +25,7 @@ import 'package:furaha_restaurant/features/commandes/presentation/order_editor_s
 import 'package:furaha_restaurant/features/commandes/presentation/orders_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/kitchen_queue_screen.dart';
 import 'package:furaha_restaurant/features/cuisine/presentation/menu_availability_screen.dart';
+import 'package:furaha_restaurant/features/reservations/presentation/reservations_screen.dart';
 import 'package:furaha_restaurant/features/tables/presentation/qr_cards/qr_cards_providers.dart';
 import 'package:furaha_restaurant/features/tables/presentation/qr_cards/qr_cards_widgets.dart';
 import 'package:furaha_restaurant/features/tables/presentation/tables_screen.dart';
@@ -120,7 +121,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// L'espace Service en salle : trois onglets (Tables, Commandes, Appels).
+/// L'espace Service en salle : quatre onglets (Tables, Commandes, Appels,
+/// Réservations).
 /// La prise de commande et le détail s'ouvrent par-dessus, sans les onglets.
 RouteBase _serviceSpace(GlobalKey<NavigatorState> rootKey) {
   const role = UserRole.serveur;
@@ -154,6 +156,7 @@ RouteBase _serviceSpace(GlobalKey<NavigatorState> rootKey) {
           ),
         ],
       ),
+      StatefulShellBranch(routes: [reservationsRoute(role)]),
     ],
   );
 }
@@ -239,7 +242,8 @@ RouteBase _cashierSpace(GlobalKey<NavigatorState> rootKey) {
   );
 }
 
-/// L'espace Administration : bilan, commandes, menu, tables, comptes.
+/// L'espace Administration : bilan, commandes, réservations, menu, tables,
+/// comptes.
 RouteBase _adminSpace(GlobalKey<NavigatorState> rootKey) {
   const role = UserRole.admin;
   return StatefulShellRoute.indexedStack(
@@ -280,6 +284,7 @@ RouteBase _adminSpace(GlobalKey<NavigatorState> rootKey) {
           ),
         ],
       ),
+      StatefulShellBranch(routes: [reservationsRoute(role)]),
       StatefulShellBranch(
         routes: [
           GoRoute(
@@ -345,6 +350,18 @@ RouteBase _adminSpace(GlobalKey<NavigatorState> rootKey) {
     ],
   );
 }
+
+/// L'onglet des réservations ; « reservations?filtre=a-confirmer » ouvre
+/// directement les demandes à confirmer (bouton « Voir » des
+/// notifications, raccourci du bilan).
+GoRoute reservationsRoute(UserRole role) => GoRoute(
+  path: Uri.parse(AppRoutes.reservations(role)).path,
+  builder: (_, state) => ReservationsScreen(
+    showPending:
+        state.uri.queryParameters['filtre'] ==
+        AppRoutes.pendingReservationsFilter,
+  ),
+);
 
 /// « rapport?du=2026-12-01&au=2026-12-03 » : le rapport de caisse en PDF.
 GoRoute cashReportRoute(GlobalKey<NavigatorState> rootKey) => GoRoute(

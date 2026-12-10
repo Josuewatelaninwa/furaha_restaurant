@@ -1,69 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Les couleurs de l'identité visuelle (provisoire) de Furaha Restaurant.
+/// Les 5 couleurs de la marque Furaha Restaurant (IDENTITE_VISUELLE.md,
+/// section 3), et aucune autre.
+///
+/// Le thème (app_theme.dart) est construit uniquement à partir d'elles :
+/// les gris des fonds et des bordures sont des mélanges de [black] et de
+/// [white]. Les rares couleurs qui ne viennent pas de la marque (statuts,
+/// erreur en mode sombre) sont rangées à part, dans off_palette_colors.dart.
 ///
 /// `abstract final` : cette classe ne sert qu'à ranger des constantes ;
 /// on ne peut ni la créer ni en hériter.
 abstract final class BrandColors {
-  // --- Couleurs de la charte ---
+  /// Noir : fonds sombres, texte principal sur fond clair.
+  static const black = Color(0xFF101010);
 
-  /// Fond noir du thème sombre.
-  static const black = Color(0xFF0D0D0D);
+  /// Doré : accents, éléments actifs, icônes, sur fond SOMBRE uniquement.
+  /// Jamais de texte de cette couleur sur fond clair (contraste 2,2:1).
+  static const gold = Color(0xFFF59E0B);
 
-  /// Noir des textes sur fond clair.
-  static const ink = Color(0xFF111111);
+  /// Doré foncé : texte et liens dorés sur fond CLAIR (5,9:1 sur blanc).
+  static const goldDark = Color(0xFF8A5A00);
 
-  /// Orange, la couleur principale.
-  static const orange = Color(0xFFF28C1B);
+  /// Rouge : actions principales et alertes, avec parcimonie
+  /// (texte blanc dessus : 5,2:1).
+  static const red = Color(0xFFD71920);
 
-  /// Rouge du bandeau du slogan.
-  static const red = Color(0xFFD8202A);
-
-  /// Pêche, pour les fonds doux.
-  static const peach = Color(0xFFFFD9A0);
-
-  /// Or, pour les accents.
-  static const gold = Color(0xFFE9B43A);
-
-  /// Bleu, couleur d'accent (réservée aux informations).
-  static const blue = Color(0xFF1F5ED8);
-
-  /// Gris clairs.
-  static const grey = Color(0xFFDDDDDD);
-  static const lightGrey = Color(0xFFE8E8E8);
-
+  /// Blanc : fonds clairs, texte sur fond sombre.
   static const white = Color(0xFFFFFFFF);
-
-  // --- Adaptations pour l'écran (contraste suffisant, norme WCAG AA) ---
-
-  /// Orange foncé pour les textes sur fond blanc : l'orange de la charte n'y
-  /// serait pas assez lisible (2,1:1), celui-ci atteint 5,4:1.
-  static const orangeText = Color(0xFFA65400);
-
-  /// Fond des cartes et des champs en mode sombre.
-  static const darkCard = Color(0xFF161616);
-
-  /// Fond des cartes et des champs en mode clair.
-  static const lightCard = Color(0xFFF4F4F4);
-
-  /// Texte secondaire en mode clair.
-  static const secondaryTextLight = Color(0xFF4D4D4D);
-
-  /// Rouge des erreurs en mode sombre : le rouge de la charte n'est pas
-  /// assez lisible en petit texte sur fond noir.
-  static const errorOnDark = Color(0xFFFF6B6B);
-
-  /// Barres des graphiques en mode clair : l'orange de la charte n'atteint
-  /// que 2,5:1 sur le fond des cartes ; celui-ci dépasse 3:1, le minimum
-  /// pour un élément graphique (WCAG 1.4.11).
-  static const chartOrangeLight = Color(0xFFCC6A0A);
-
-  /// Barres des graphiques en mode sombre : un cran sous l'orange de
-  /// la charte, pour ne pas éblouir sur fond noir.
-  static const chartOrangeDark = Color(0xFFE07B12);
-
-  /// Vert « en hausse » (variation favorable), lisible sur fond clair
-  /// (5,3:1) et sur fond sombre (8,7:1).
-  static const successLight = Color(0xFF1E7B34);
-  static const successDark = Color(0xFF5CC97A);
 }

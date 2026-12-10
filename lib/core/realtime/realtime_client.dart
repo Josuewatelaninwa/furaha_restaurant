@@ -47,11 +47,14 @@ abstract interface class RealtimeClient {
   void dispose();
 }
 
-/// Les canaux à écouter selon le rôle. Le cuisinier n'écoute pas les appels
-/// (le backend lui refuserait l'accès, erreur 403).
+/// Les canaux à écouter selon le rôle. Le backend refuse (erreur 403) les
+/// appels au cuisinier, et les réservations (qui contiennent le téléphone
+/// des clients) à tous sauf le serveur et l'admin.
 List<String> channelsFor(UserRole role) => [
   'private-commandes',
   if (role != UserRole.cuisinier) 'private-appels',
+  if (role == UserRole.serveur || role == UserRole.admin)
+    'private-reservations',
 ];
 
 /// Le client Reverb, avec le paquet dart_pusher_channels.
