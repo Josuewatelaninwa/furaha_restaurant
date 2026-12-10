@@ -39,9 +39,17 @@ class CaisseRepository {
     return parseApi(() => OrderPayment.fromJson(json.requireMap('data')));
   }
 
-  /// GET /orders/{id}/receipt : le reçu PDF d'une commande payée.
+  /// GET /orders/{id}/receipt : le ticket de caisse PDF (80 mm de large,
+  /// pour une imprimante à tickets) d'une commande payée.
   Future<Uint8List> receipt(int orderId) => requestBytes(
     () => _dio.get<List<int>>('/orders/$orderId/receipt', options: _pdf),
+  );
+
+  /// GET /orders/{id}/invoice : la facture PDF (format A4) d'une commande
+  /// payée. Le serveur lui donne un numéro (par exemple FAC-2026-000123) la
+  /// première fois, puis renvoie toujours la même facture.
+  Future<Uint8List> invoice(int orderId) => requestBytes(
+    () => _dio.get<List<int>>('/orders/$orderId/invoice', options: _pdf),
   );
 
   /// GET /reports/cash : le rapport de caisse PDF d'une période.
@@ -90,9 +98,14 @@ final caisseRepositoryProvider = Provider<CaisseRepository>(
   (ref) => CaisseRepository(ref.watch(dioProvider)),
 );
 
-/// Le reçu PDF d'une commande.
+/// Le ticket de caisse PDF d'une commande.
 final receiptProvider = FutureProvider.autoDispose.family<Uint8List, int>(
   (ref, orderId) => ref.watch(caisseRepositoryProvider).receipt(orderId),
+);
+
+/// La facture PDF d'une commande.
+final invoiceProvider = FutureProvider.autoDispose.family<Uint8List, int>(
+  (ref, orderId) => ref.watch(caisseRepositoryProvider).invoice(orderId),
 );
 
 /// Le rapport de caisse PDF d'une période.

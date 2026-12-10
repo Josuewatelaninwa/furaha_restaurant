@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/media/photo_picker.dart';
+import 'package:furaha_restaurant/core/media/photo_upload.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/network/api_request.dart';
@@ -53,11 +55,35 @@ class AuthRepository {
   /// GET /me → `{data: utilisateur}`.
   Future<User> me() async {
     final json = await requestJson(() => _dio.get<Object?>('/me'));
+    return _userIn(json);
+  }
+
+  /// L'utilisateur d'une réponse `{data: utilisateur}`.
+  User _userIn(Map<String, dynamic> json) {
     final user = json['data'];
     if (user is! Map<String, dynamic>) {
       throw unexpectedResponse;
     }
     return _parseUser(user);
+  }
+
+  /// POST /me/photo : change la photo de profil de la personne connectée
+  /// (tous les rôles). Envoi « multipart », champ `photo` ; l'API renvoie
+  /// `{data: utilisateur}` avec la nouvelle adresse `photo_url`.
+  Future<User> uploadMyPhoto(PickedPhoto photo) async {
+    final json = await requestJson(
+      () => _dio.post<Object?>(
+        '/me/photo',
+        data: FormData.fromMap({'photo': photoMultipart(photo)}),
+      ),
+    );
+    return _userIn(json);
+  }
+
+  /// DELETE /me/photo : retire la photo ; l'avatar revient aux initiales.
+  Future<User> deleteMyPhoto() async {
+    final json = await requestJson(() => _dio.delete<Object?>('/me/photo'));
+    return _userIn(json);
   }
 
   /// POST /logout : révoque le token côté serveur.

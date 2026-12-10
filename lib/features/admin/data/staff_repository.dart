@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:furaha_restaurant/core/media/photo_picker.dart';
+import 'package:furaha_restaurant/core/media/photo_upload.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_request.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
@@ -74,6 +76,26 @@ class StaffRepository {
   /// DELETE /users/{id}.
   Future<void> delete(int id) =>
       requestVoid(() => _dio.delete<Object?>('/users/$id'));
+
+  /// POST /users/{id}/photo (admin) : change la photo de profil d'un
+  /// compte. Envoi « multipart », champ `photo`.
+  Future<User> uploadPhoto(int id, PickedPhoto photo) async {
+    final json = await requestJson(
+      () => _dio.post<Object?>(
+        '/users/$id/photo',
+        data: FormData.fromMap({'photo': photoMultipart(photo)}),
+      ),
+    );
+    return parseApi(() => _user(json.requireMap('data')));
+  }
+
+  /// DELETE /users/{id}/photo (admin) : retire la photo d'un compte.
+  Future<User> deletePhoto(int id) async {
+    final json = await requestJson(
+      () => _dio.delete<Object?>('/users/$id/photo'),
+    );
+    return parseApi(() => _user(json.requireMap('data')));
+  }
 
   /// Un rôle inconnu de cette version de l'app est traité comme une
   /// réponse illisible (message « Réponse inattendue du serveur »).

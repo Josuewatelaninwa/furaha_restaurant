@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/core/media/photo_picker.dart';
+import 'package:furaha_restaurant/core/media/photo_upload.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
 import 'package:furaha_restaurant/core/network/api_request.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
@@ -98,16 +99,10 @@ class MenuRepository {
             ? _dio.post<Object?>('/menu-items', data: input.toJson())
             : _dio.patch<Object?>('/menu-items/$id', data: input.toJson());
       }
-      final format = photo.format ?? PhotoFormat.jpeg;
       final form = FormData.fromMap({
         ...input.toFormFields(),
         if (id != null) '_method': 'PATCH',
-        'image': MultipartFile.fromBytes(
-          photo.bytes,
-          // Le nom porte l'extension du vrai format (vérifié par le serveur).
-          filename: 'photo.${format.extension}',
-          contentType: DioMediaType.parse(format.mimeType),
-        ),
+        'image': photoMultipart(photo),
       });
       return _dio.post<Object?>(
         id == null ? '/menu-items' : '/menu-items/$id',

@@ -169,6 +169,20 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Remplace la fiche de la personne connectée par [user], telle que
+  /// l'API vient de la renvoyer (par exemple après un changement de photo
+  /// de profil). Tous les écrans qui affichent la personne connectée se
+  /// mettent à jour aussitôt.
+  ///
+  /// Ignoré si personne n'est connecté ou s'il s'agit d'un autre compte :
+  /// on ne change jamais d'utilisateur par ce chemin.
+  void updateUser(User user) {
+    final current = state;
+    if (current is AuthAuthenticated && current.user.id == user.id) {
+      state = AuthAuthenticated(user);
+    }
+  }
+
   /// Appelé quand le serveur refuse le token d'une requête (réponse 401).
   Future<void> onSessionExpired() async {
     if (state is! AuthAuthenticated) {

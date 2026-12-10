@@ -53,13 +53,21 @@ Map<String, dynamic> userJson({
   String email = 'amani@furaha.test',
   String role = 'serveur',
   bool actif = true,
-}) => {'id': id, 'name': name, 'email': email, 'role': role, 'actif': actif};
+  String? photoUrl,
+}) => {
+  'id': id,
+  'name': name,
+  'email': email,
+  'role': role,
+  'actif': actif,
+  'photo_url': photoUrl,
+};
 
 /// Réponse de `POST /login` au format de l'API.
-Map<String, dynamic> loginJson({String role = 'serveur'}) => {
+Map<String, dynamic> loginJson({String role = 'serveur', String? photoUrl}) => {
   'token': 'token-test',
   'expires_at': '2026-12-03T21:00:00+00:00',
-  'user': userJson(role: role),
+  'user': userJson(role: role, photoUrl: photoUrl),
 };
 
 /// Faux stockage du token, en mémoire.
@@ -305,9 +313,16 @@ class FakePhotoPicker implements PhotoPicker {
   Object? error;
   final sources = <PhotoSource>[];
 
+  /// Les réglages de réduction demandés à chaque ouverture.
+  final settings = <PhotoPickSettings>[];
+
   @override
-  Future<PickedPhoto?> pick(PhotoSource source) async {
+  Future<PickedPhoto?> pick(
+    PhotoSource source, {
+    PhotoPickSettings settings = PhotoPickSettings.dish,
+  }) async {
     sources.add(source);
+    this.settings.add(settings);
     if (error case final error?) {
       throw error;
     }

@@ -3,18 +3,19 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
-import 'package:furaha_restaurant/app/widgets/media/user_avatar.dart';
 import 'package:furaha_restaurant/app/widgets/theme_mode_selector.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/profil/presentation/profile_photo_editor.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bouton « Mon compte » de la barre du haut : ouvre un volet avec le nom,
-/// le choix du thème, les présentations et la déconnexion.
+/// la photo de profil, le choix du thème, les présentations et la
+/// déconnexion.
 class AccountButton extends StatelessWidget {
   const AccountButton({super.key});
 
@@ -54,25 +55,22 @@ class AccountSheet extends ConsumerWidget {
             if (user != null) ...[
               KickerLabel('Espace ${user.role.spaceLabel}'),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  UserAvatar(name: user.name, seed: user.id, size: 56),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(user.name, style: theme.textTheme.titleLarge),
-                        Text(
-                          user.email,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+              // L'avatar et les boutons pour changer ou retirer sa photo
+              // (POST et DELETE /me/photo, tous les rôles).
+              ProfilePhotoEditor(
+                account: user,
+                details: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(user.name, style: theme.textTheme.titleLarge),
+                    Text(
+                      user.email,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
             ],
