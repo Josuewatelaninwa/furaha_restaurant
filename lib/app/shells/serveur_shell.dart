@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/shells/space_shell.dart';
 import 'package:furaha_restaurant/features/appels/data/service_calls_repository.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
+import 'package:furaha_restaurant/features/reservations/data/reservations_repository.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Les onglets de l'espace Service en salle. Des pastilles comptent les
-/// commandes QR à valider et les appels en attente ; le temps réel les
-/// tient à jour.
+/// commandes QR à valider, les appels en attente et les réservations à
+/// confirmer ; le temps réel les tient à jour.
 class ServeurShell extends ConsumerWidget {
   const ServeurShell({super.key, required this.navigationShell});
 
@@ -17,6 +18,7 @@ class ServeurShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final qrOrders = ref.watch(pendingQrOrdersCountProvider).value ?? 0;
     final calls = ref.watch(pendingCallsCountProvider).value ?? 0;
+    final reservations = ref.watch(pendingReservationsCountProvider).value ?? 0;
     return SpaceShell(
       navigationShell: navigationShell,
       destinations: [
@@ -36,6 +38,17 @@ class ServeurShell extends ConsumerWidget {
           selectedIcon: CountBadge(count: calls, icon: Icons.notifications),
           label: 'Appels',
           tooltip: calls > 0 ? 'Appels, $calls en attente' : null,
+        ),
+        NavigationDestination(
+          icon: CountBadge(
+            count: reservations,
+            icon: Icons.event_note_outlined,
+          ),
+          selectedIcon: CountBadge(count: reservations, icon: Icons.event_note),
+          label: 'Réservations',
+          tooltip: reservations > 0
+              ? 'Réservations, $reservations à confirmer'
+              : null,
         ),
       ],
     );

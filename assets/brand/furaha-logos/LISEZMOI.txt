@@ -1,0 +1,26 @@
+FURAHA RESTAURANT - LOGOS
+=========================
+
+horizontal/   Logo officiel : symbole a gauche, nom a droite (en-tetes, enseignes, site, ecran de connexion)
+compact/      Logo compact : symbole au-dessus du nom (formats carres, menus, uniformes, reseaux sociaux)
+
+Chaque logo existe en 4 versions, fond transparent :
+  couleur-fond-sombre  -> a poser sur noir ou fond fonce
+  couleur-fond-clair   -> a poser sur blanc ou fond clair
+  mono-blanc           -> une seule couleur (enseigne, broderie, sur rouge ou sur photo sombre)
+  mono-noir            -> une seule couleur (tampon, gravure, impression economique)
+
+avec-fond/    Versions pretes a l'emploi avec fond noir #101010 ou blanc.
+
+Formats :
+  .svg  vectoriel, a utiliser en priorite (impression, enseigne, Flutter avec flutter_svg).
+        Le texte est converti en traces : aucune police a installer.
+  .png  haute definition (2400 px de large pour l'horizontal, 1600 px pour le compact).
+
+Palette : noir #101010 | orange dore #F59E0B | rouge #D71920 | blanc #FFFFFF
+          texte dore sur fond clair : #8A5A00 (plus lisible)
+Polices d'origine : Fraunces (FURAHA) et Manrope (RESTAURANT), licence SIL Open Font License.
+
+Regles : garder autour du logo un espace libre egal a la hauteur de la flamme ; ne pas deformer,
+incliner, recolorer hors palette, ajouter d'ombre ou de degrade ; ne pas fermer l'anneau.
+Tailles minimales : horizontal 35 mm / 160 px, compact 20 mm / 96 px ; en dessous, symbole seul.

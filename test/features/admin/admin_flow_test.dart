@@ -188,9 +188,28 @@ void main() {
   ) async {
     await pumpApp(tester, width: 360);
     await tap(tester, find.text('30 jours'));
+    // Six onglets ne laissent que 60 pixels chacun : sous 600 pixels, la
+    // barre ne montre que les icônes (les noms ne tiendraient pas).
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
+      NavigationDestinationLabelBehavior.alwaysHide,
+    );
     // Un débordement ferait échouer le test (rayures jaunes et noires).
-    for (final label in ['Commandes', 'Menu', 'Tables', 'Comptes', 'Bilan']) {
-      await tap(tester, tab(label));
+    for (final icon in [
+      Icons.receipt_long_outlined,
+      Icons.event_note_outlined,
+      Icons.restaurant_menu_outlined,
+      Icons.table_restaurant_outlined,
+      Icons.group_outlined,
+      Icons.insights_outlined,
+    ]) {
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byIcon(icon),
+        ),
+      );
     }
     expect(find.text('Tableau de bord'), findsOneWidget);
   });

@@ -430,9 +430,8 @@ class KitchenTicket extends StatelessWidget {
                             if (line.note case final note? when note.isNotEmpty)
                               Text(
                                 note,
-                                style: theme.textTheme.bodyMedium?.copyWith(
+                                style: theme.textTheme.labelLarge?.copyWith(
                                   color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                           ],

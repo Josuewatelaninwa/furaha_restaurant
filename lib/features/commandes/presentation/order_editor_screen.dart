@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:furaha_restaurant/app/routes.dart';
 import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
+import 'package:furaha_restaurant/app/widgets/quantity_stepper.dart';
 import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
@@ -773,50 +774,6 @@ class _CartLineTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Les boutons − et + autour d'une quantité.
-class QuantityStepper extends StatelessWidget {
-  const QuantityStepper({
-    super.key,
-    required this.label,
-    required this.quantity,
-    required this.onIncrement,
-    required this.onDecrement,
-  });
-
-  /// Nom du plat, lu par le lecteur d'écran sur chaque bouton.
-  final String label;
-  final int quantity;
-  final VoidCallback? onIncrement;
-  final VoidCallback? onDecrement;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Retirer $label',
-          icon: const Icon(Icons.remove_circle_outline),
-          onPressed: onDecrement,
-        ),
-        SizedBox(
-          width: 28,
-          child: Text(
-            '$quantity',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        IconButton(
-          tooltip: 'Ajouter $label',
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: onIncrement,
-        ),
-      ],
     );
   }
 }

@@ -4,6 +4,8 @@ import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
 import 'package:furaha_restaurant/core/riverpod_retry.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/affichage/data/display_preferences_store.dart';
+import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
+import 'package:furaha_restaurant/features/appels/data/call_sounds_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Point d'entrée de l'app.
@@ -20,6 +22,11 @@ Future<void> main() async {
   final displayStore = SharedPreferencesDisplayStore();
   final displayPreferences = await displayStore.load();
 
+  // Et le réglage « Sons des appels » : un appel reçu dès l'ouverture le
+  // respecte déjà.
+  final callSoundsStore = SharedPreferencesCallSoundsStore();
+  final callSoundsEnabled = await callSoundsStore.load();
+
   runApp(
     // ProviderScope : le conteneur de Riverpod, qui garde l'état de tous
     // les providers de l'app.
@@ -32,6 +39,8 @@ Future<void> main() async {
         initialThemeModeProvider.overrideWithValue(themeMode),
         displayPreferencesStoreProvider.overrideWithValue(displayStore),
         initialDisplayPreferencesProvider.overrideWithValue(displayPreferences),
+        callSoundsStoreProvider.overrideWithValue(callSoundsStore),
+        initialCallSoundsEnabledProvider.overrideWithValue(callSoundsEnabled),
       ],
       child: const FurahaApp(),
     ),

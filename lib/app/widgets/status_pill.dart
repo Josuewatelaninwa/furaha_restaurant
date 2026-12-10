@@ -1,5 +1,6 @@
 import 'package:furaha_restaurant/app/theme/status_palette.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+import 'package:furaha_restaurant/features/reservations/domain/reservation.dart';
 import 'package:furaha_restaurant/features/tables/domain/restaurant_table.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,5 +53,18 @@ class TableStatusPill extends StatelessWidget {
   Widget build(BuildContext context) => StatusPill(
     label: status.label,
     colors: StatusPalette.table(status, Theme.of(context).colorScheme),
+  );
+}
+
+/// Pastille du statut d'une réservation.
+class ReservationStatusPill extends StatelessWidget {
+  const ReservationStatusPill(this.status, {super.key});
+
+  final ReservationStatus status;
+
+  @override
+  Widget build(BuildContext context) => StatusPill(
+    label: status.label,
+    colors: StatusPalette.reservation(status, Theme.of(context).colorScheme),
   );
 }

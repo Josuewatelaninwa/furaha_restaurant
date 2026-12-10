@@ -83,6 +83,16 @@ extension JsonReader on Map<String, dynamic> {
     return date;
   }
 
+  /// Une date obligatoire (« 2026-12-20T19:30:00+02:00 », « …Z ») ; le
+  /// décalage est pris en compte : la date obtenue est le bon instant.
+  DateTime requireDate(String key) {
+    final date = optionalDate(key);
+    if (date == null) {
+      throw FormatException('Champ « $key » : date attendue.');
+    }
+    return date;
+  }
+
   Map<String, dynamic> requireMap(String key) {
     final value = this[key];
     if (value is Map<String, dynamic>) {

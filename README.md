@@ -161,23 +161,22 @@ L'espace Administration réunit :
 
 ## Identité visuelle
 
-L'identité de Furaha Restaurant est **provisoire**, en attendant le logo définitif :
-- logo : une assiette orange avec un F, dessiné pour le projet (`assets/branding/logo/furaha_logo.png`) ;
-- slogan provisoire : « La joie de bien manger, à chaque table. » (*furaha* signifie « joie » en swahili) ;
-- police Poppins (Light, Regular, Medium, Bold), libre, licence OFL ;
-- couleurs : fond noir `#0D0D0D`, orange `#F28C1B`, rouge `#D8202A` ;
-- motifs : titre en deux tons, surtitre orange en capitales espacées, bandeau rouge avec le slogan.
+L'identité officielle de Furaha Restaurant est décrite dans [IDENTITE_VISUELLE.md](IDENTITE_VISUELLE.md) (quel logo où, couleurs, polices, interdits). En bref :
+- logos officiels (horizontal, compact, symbole), en SVG dans `assets/brand/`, affichés avec `flutter_svg` : on ne les modifie ni ne les redessine jamais ;
+- 5 couleurs : noir `#101010`, doré `#F59E0B` (sur fond sombre), doré foncé `#8A5A00` (texte doré sur fond clair), rouge `#D71920` (actions principales), blanc `#FFFFFF` ;
+- polices : Fraunces semi-gras pour les titres et les grands chiffres, Manrope pour le reste (licence OFL, fournies avec l'app : elles marchent sans Internet) ;
+- slogan provisoire : « La joie de bien manger, à chaque table. » (*furaha* signifie « joie » en swahili).
 
-Toutes les ressources graphiques sont rangées dans `assets/`. Leur inventaire (rôle, origine, licence) et la marche à suivre pour les remplacer sont dans [assets/README.md](assets/README.md). Dans le code, chaque chose n'est écrite qu'une fois :
-- les chemins des images dans `lib/app/theme/brand_assets.dart` ;
-- les couleurs dans `lib/app/theme/brand_colors.dart` ;
-- le nom de l'app et le slogan dans `lib/app/widgets/brand_widgets.dart`.
+Toutes les ressources graphiques sont rangées dans `assets/`. Leur inventaire (rôle, origine, licence) est dans [assets/README.md](assets/README.md). Dans le code, chaque chose n'est écrite qu'une fois :
+- les chemins des logos et des polices dans `lib/app/theme/brand_assets.dart` ;
+- les 5 couleurs dans `lib/app/theme/brand_colors.dart` (les rares couleurs de statut hors palette dans `off_palette_colors.dart`) ;
+- le logo à l'écran avec `BrandLogo` (horizontal, compact ou symbole), le nom de l'app et le slogan dans `lib/app/widgets/brand_widgets.dart`.
 
-Le thème suit le réglage clair ou sombre du téléphone. Chacun peut aussi choisir Système, Clair ou Sombre dans l'app. Aucun écran n'écrit de couleur en dur : tout passe par `lib/app/theme`.
+Le thème suit le réglage clair ou sombre du téléphone, et le logo prend la version qui convient au fond. Chacun peut aussi choisir Système, Clair ou Sombre dans l'app. Aucun écran n'écrit de couleur ni de police en dur : tout passe par `lib/app/theme`.
 
 ## Icône de l'app
 
-L'icône (le logo provisoire sur fond noir) est générée par le paquet de développement `flutter_launcher_icons`, à partir des images de `assets/branding/icon`. Pour la changer, remplacez ces images, puis lancez :
+L'icône est générée par le paquet de développement `flutter_launcher_icons`, à partir des images officielles de `assets/brand/furaha-icones` (configuration à la fin de `pubspec.yaml`, fond `#101010`). Pour la régénérer :
 ```
 dart run flutter_launcher_icons
 ```

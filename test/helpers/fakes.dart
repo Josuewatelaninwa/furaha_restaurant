@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:furaha_restaurant/app/theme/theme_mode_controller.dart';
+import 'package:furaha_restaurant/core/audio/sound_player.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/core/media/photo_picker.dart';
 import 'package:furaha_restaurant/core/network/api_client.dart';
@@ -13,6 +14,8 @@ import 'package:furaha_restaurant/core/realtime/realtime_client.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/affichage/application/display_preferences_controller.dart';
 import 'package:furaha_restaurant/features/affichage/data/display_preferences_store.dart';
+import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
+import 'package:furaha_restaurant/features/appels/data/call_sounds_store.dart';
 import 'package:furaha_restaurant/features/tables/application/guest_wifi_controller.dart';
 import 'package:furaha_restaurant/features/tables/data/guest_wifi_store.dart';
 import 'package:furaha_restaurant/features/tables/domain/guest_wifi.dart';
@@ -202,8 +205,12 @@ List<Override> testOverrides({
   FakePdfTools? pdfTools,
   FakePhotoPicker? photoPicker,
   FakeDisplayStore? displayStore,
+  FakeSoundPlayer? soundPlayer,
+  FakeCallSoundsStore? callSoundsStore,
+  bool soundNeedsUnlock = false,
 }) {
   final display = displayStore ?? FakeDisplayStore();
+  final sounds = callSoundsStore ?? FakeCallSoundsStore();
   return [
     appConfigProvider.overrideWithValue(config),
     httpClientAdapterProvider.overrideWithValue(server),
@@ -223,7 +230,36 @@ List<Override> testOverrides({
     initialDisplayPreferencesProvider.overrideWithValue(display.saved),
     // Le Wi-Fi des cartes QR : en mémoire.
     guestWifiStoreProvider.overrideWithValue(FakeGuestWifiStore()),
+    // Aucun vrai son : le faux lecteur note les sons demandés.
+    soundPlayerProvider.overrideWithValue(soundPlayer ?? FakeSoundPlayer()),
+    // Le réglage « Sons des appels » : en mémoire, avec celui « déjà
+    // enregistré ».
+    callSoundsStoreProvider.overrideWithValue(sounds),
+    initialCallSoundsEnabledProvider.overrideWithValue(sounds.saved),
+    // Téléphone par défaut ; `true` simule un navigateur (son bloqué).
+    soundNeedsUnlockProvider.overrideWithValue(soundNeedsUnlock),
   ];
+}
+
+/// Un faux lecteur de sons : note les sons demandés, dans l'ordre.
+class FakeSoundPlayer implements SoundPlayer {
+  final played = <AppSound>[];
+
+  @override
+  Future<void> play(AppSound sound) async => played.add(sound);
+}
+
+/// Un faux stockage du réglage « Sons des appels », en mémoire.
+class FakeCallSoundsStore implements CallSoundsStore {
+  FakeCallSoundsStore({this.saved = true});
+
+  bool saved;
+
+  @override
+  Future<bool> load() async => saved;
+
+  @override
+  Future<void> save({required bool enabled}) async => saved = enabled;
 }
 
 /// Un faux stockage du Wi-Fi des clients, en mémoire.
@@ -450,14 +486,46 @@ Map<String, dynamic> serviceCallJson({
   String statut = 'en_attente',
   int tableNumero = 3,
   String? traiteParNom,
+  String createdAt = '2026-12-03T08:55:00.000000Z',
 }) => {
   'id': id,
   'type': type,
   'statut': statut,
   'table': {'id': tableNumero, 'numero': tableNumero},
   'traite_par': traiteParNom == null ? null : {'id': 1, 'nom': traiteParNom},
-  'created_at': '2026-12-03T08:55:00.000000Z',
+  'created_at': createdAt,
   'traite_at': statut == 'traite' ? '2026-12-03T08:58:00.000000Z' : null,
+};
+
+/// Réservation au format de l'API (ReservationResource) : heures du
+/// restaurant avec leur décalage, créneau de 2 h, table `null` tant
+/// qu'aucune n'est attribuée.
+Map<String, dynamic> reservationJson({
+  int id = 12,
+  String nomClient = 'Awa Mukendi',
+  String telephone = '+243 990 000 111',
+  String dateHeure = '2026-12-03T19:30:00+02:00',
+  String finPrevue = '2026-12-03T21:30:00+02:00',
+  int nombrePersonnes = 4,
+  String? note = 'Anniversaire',
+  String statut = 'demandee',
+  String origine = 'qr',
+  int? tableId,
+  int? tableNumero,
+}) => {
+  'id': id,
+  'nom_client': nomClient,
+  'telephone': telephone,
+  'date_heure': dateHeure,
+  'fin_prevue': finPrevue,
+  'nombre_personnes': nombrePersonnes,
+  'note': note,
+  'statut': statut,
+  'origine': origine,
+  'table': tableId == null
+      ? null
+      : {'id': tableId, 'numero': tableNumero ?? tableId},
+  'created_at': '2026-12-03T08:00:00.000000Z',
 };
 
 /// Paiement au format de l'API (POST /orders/{id}/payments).

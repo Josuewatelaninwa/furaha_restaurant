@@ -102,9 +102,9 @@ class _PlanTable extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           '${table.numero}',
+                          // Grand chiffre : Fraunces semi-gras, par le thème.
                           style: theme.textTheme.titleLarge?.copyWith(
                             color: colors.foreground,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),

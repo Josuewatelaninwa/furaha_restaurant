@@ -70,4 +70,4 @@ void main() {
       AppRoutes.cuisine,
     );
   });
-}
+} 
