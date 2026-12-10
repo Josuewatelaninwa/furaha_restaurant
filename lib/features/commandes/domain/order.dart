@@ -253,4 +253,19 @@ class Order {
 
   /// Les plats ne se modifient que tant que la cuisine n'a pas commencé.
   bool get canEditItems => statut == OrderStatus.enAttente;
+
+  /// Les rôles qui peuvent ouvrir le ticket de caisse et la facture : ceux
+  /// qu'autorise l'API (`role:caissier,admin,serveur` sur
+  /// /orders/{id}/receipt et /orders/{id}/invoice). Pas la cuisine.
+  static const documentRoles = {
+    UserRole.admin,
+    UserRole.caissier,
+    UserRole.serveur,
+  };
+
+  /// Vrai si [role] peut ouvrir le ticket de caisse et la facture de cette
+  /// commande : elle doit être payée (sinon l'API répond 409). Un serveur
+  /// ne voit que ses propres commandes payées, comme l'exige aussi l'API.
+  bool hasDocumentsFor(UserRole role) =>
+      statut == OrderStatus.payee && documentRoles.contains(role);
 }

@@ -60,11 +60,35 @@ class PickedPhoto {
   int get sizeInBytes => bytes.length;
 }
 
+/// Comment réduire la photo choisie avant de l'envoyer : plus grand côté
+/// gardé et qualité de la recompression JPEG (de 0 à 100).
+///
+/// La réduction se fait sur le téléphone, par le système : la photo pèse
+/// moins lourd, s'envoie plus vite et reste sous la limite de 2 Mo.
+class PhotoPickSettings {
+  const PhotoPickSettings({required this.maxSide, required this.quality});
+
+  /// La photo d'un plat : assez nette pour un écran, et bien plus légère
+  /// qu'une photo d'appareil (souvent moins de 1 Mo, pour 2 Mo permis).
+  static const dish = PhotoPickSettings(maxSide: 1600, quality: 85);
+
+  /// Une photo de profil : le serveur la réduit de toute façon à
+  /// 256 × 256 px, inutile d'envoyer plus de 512 px de côté.
+  static const profile = PhotoPickSettings(maxSide: 512, quality: 80);
+
+  final double maxSide;
+  final int quality;
+}
+
 /// Ouvre la galerie ou l'appareil photo. C'est une interface : l'app
 /// utilise [ImagePickerPhotoPicker], les tests une fausse galerie.
 abstract interface class PhotoPicker {
-  /// La photo choisie, ou `null` si l'utilisateur a renoncé.
-  Future<PickedPhoto?> pick(PhotoSource source);
+  /// La photo choisie, réduite selon [settings], ou `null` si
+  /// l'utilisateur a renoncé.
+  Future<PickedPhoto?> pick(
+    PhotoSource source, {
+    PhotoPickSettings settings = PhotoPickSettings.dish,
+  });
 }
 
 /// La vraie galerie, grâce au paquet image_picker (sélecteur de photos
@@ -75,21 +99,23 @@ class ImagePickerPhotoPicker implements PhotoPicker {
 
   final ImagePicker _picker;
 
-  /// Plus grand côté conservé : assez net pour un écran, et bien plus léger
-  /// qu'une photo d'appareil (souvent moins de 1 Mo, pour 2 Mo permis).
-  static const maxSide = 1600.0;
-
   @override
-  Future<PickedPhoto?> pick(PhotoSource source) async {
+  Future<PickedPhoto?> pick(
+    PhotoSource source, {
+    PhotoPickSettings settings = PhotoPickSettings.dish,
+  }) async {
     final file = await _picker.pickImage(
       source: switch (source) {
         PhotoSource.gallery => ImageSource.gallery,
         PhotoSource.camera => ImageSource.camera,
       },
-      maxWidth: maxSide,
-      maxHeight: maxSide,
-      // Recompression JPEG à 85 % : la différence ne se voit pas à l'écran.
-      imageQuality: 85,
+      // Largeur ET hauteur bornées : une photo en hauteur est réduite
+      // elle aussi (avec la seule largeur, elle garderait toute sa hauteur).
+      maxWidth: settings.maxSide,
+      maxHeight: settings.maxSide,
+      // Recompression JPEG : à 80-85 %, la différence ne se voit pas à
+      // l'écran, mais le fichier pèse plusieurs fois moins.
+      imageQuality: settings.quality,
       // Inutile de demander l'accès à toute la photothèque (iOS).
       requestFullMetadata: false,
     );

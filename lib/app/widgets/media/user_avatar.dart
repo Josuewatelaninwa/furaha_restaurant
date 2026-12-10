@@ -1,13 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:furaha_restaurant/app/theme/avatar_colors.dart';
 import 'package:furaha_restaurant/app/widgets/media/network_photo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// L'avatar rond d'un membre du personnel : sa photo de profil si l'API en
-/// donne une, sinon ses initiales sur une couleur du thème.
+/// donne une (`photo_url`, passée dans [imageUrl]), sinon ses initiales sur
+/// une couleur du thème. Les initiales restent aussi affichées pendant le
+/// chargement de la photo, et si elle ne peut pas être téléchargée.
 ///
-/// L'API ne gère pas encore de photo de profil (DEMANDE AU BACKEND n° 3) :
-/// [imageUrl] est prêt pour le jour où elle en fournira une. En attendant,
-/// ce sont toujours les initiales.
+/// La photo est mise en cache en mémoire par Flutter : elle ne se
+/// retélécharge pas à chaque affichage. Chaque nouvelle photo a une
+/// nouvelle adresse, donc l'ancienne n'est jamais montrée par erreur.
 ///
 /// Le nom est déjà écrit à côté de l'avatar : le lecteur d'écran ne le
 /// relit pas.
@@ -17,6 +21,7 @@ class UserAvatar extends StatelessWidget {
     required this.name,
     this.seed,
     this.imageUrl,
+    this.previewBytes,
     this.size = 40,
   });
 
@@ -25,6 +30,11 @@ class UserAvatar extends StatelessWidget {
   /// Le numéro de la personne : sa couleur reste la même partout.
   final int? seed;
   final String? imageUrl;
+
+  /// La photo qui vient d'être envoyée, telle qu'elle a été choisie sur le
+  /// téléphone : affichée tout de suite, en attendant que la copie du
+  /// serveur ([imageUrl]) soit téléchargée.
+  final Uint8List? previewBytes;
 
   /// Diamètre, en pixels logiques.
   final double size;
@@ -77,13 +87,24 @@ class UserAvatar extends StatelessWidget {
         ),
       ),
     );
+    final preview = previewBytes;
+    final waiting = preview == null
+        ? initials
+        : Image.memory(
+            preview,
+            fit: BoxFit.cover,
+            width: size,
+            height: size,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => initials,
+          );
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
         child: ClipOval(
           child: imageUrl == null
-              ? initials
-              : NetworkPhoto(url: imageUrl, placeholder: initials),
+              ? waiting
+              : NetworkPhoto(url: imageUrl, placeholder: waiting),
         ),
       ),
     );

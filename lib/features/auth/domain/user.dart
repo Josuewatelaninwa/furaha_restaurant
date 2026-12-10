@@ -35,9 +35,11 @@ class User {
     required this.email,
     required this.role,
     required this.actif,
+    this.photoUrl,
   });
 
-  /// Lit `{id, name, email, role, actif}` (réponse de /login et de /me).
+  /// Lit `{id, name, email, role, actif, photo_url}` (réponses de /login, de
+  /// /me et de /users).
   ///
   /// Lève une [FormatException] si le JSON est incomplet, et une
   /// [UnknownRoleException] si le rôle n'est pas géré par cette version.
@@ -46,14 +48,25 @@ class User {
     final name = json['name'];
     final email = json['email'];
     final actif = json['actif'];
+    final photoUrl = json['photo_url'];
     if (id is! int || name is! String || email is! String || actif is! bool) {
       throw const FormatException('Utilisateur incomplet dans la réponse.');
+    }
+    if (photoUrl != null && photoUrl is! String) {
+      throw const FormatException('Photo de profil illisible.');
     }
     final role = UserRole.fromApi(json['role']);
     if (role == null) {
       throw UnknownRoleException('${json['role']}');
     }
-    return User(id: id, name: name, email: email, role: role, actif: actif);
+    return User(
+      id: id,
+      name: name,
+      email: email,
+      role: role,
+      actif: actif,
+      photoUrl: photoUrl is String && photoUrl.isNotEmpty ? photoUrl : null,
+    );
   }
 
   final int id;
@@ -61,6 +74,11 @@ class User {
   final String email;
   final UserRole role;
   final bool actif;
+
+  /// Adresse complète de la photo de profil (réduite à 256 px par le
+  /// serveur), ou `null` : l'avatar montre alors les initiales. Chaque envoi
+  /// crée une nouvelle adresse : une photo en cache n'est jamais périmée.
+  final String? photoUrl;
 }
 
 /// Le serveur a renvoyé un rôle que cette version de l'app ne connaît pas.

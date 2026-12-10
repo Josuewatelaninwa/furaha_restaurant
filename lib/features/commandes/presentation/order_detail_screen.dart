@@ -78,8 +78,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final canCollect =
         order.statut == OrderStatus.servie &&
         (role == UserRole.caissier || role == UserRole.admin);
-    final canSeeReceipt =
-        order.statut == OrderStatus.payee && role != UserRole.cuisinier;
+    final hasDocuments = order.hasDocumentsFor(role);
     final buttons = <Widget>[
       if (canCollect)
         FilledButton.icon(
@@ -87,12 +86,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           icon: const Icon(Icons.point_of_sale),
           label: const Text('Encaisser'),
         ),
-      if (canSeeReceipt)
+      // Commande payée : le ticket de caisse (petit format, pour le
+      // client au comptoir) et la facture (A4, numérotée), à imprimer ou
+      // à partager depuis le visualiseur.
+      if (hasDocuments) ...[
         OutlinedButton.icon(
           onPressed: () => context.push(AppRoutes.receipt(role, order.id)),
           icon: const Icon(Icons.receipt_long_outlined),
-          label: const Text('Voir le reçu'),
+          label: const Text('Ticket de caisse'),
         ),
+        OutlinedButton.icon(
+          onPressed: () => context.push(AppRoutes.invoice(role, order.id)),
+          icon: const Icon(Icons.description_outlined),
+          label: const Text('Facture'),
+        ),
+      ],
       for (final status in next)
         if (status != OrderStatus.annulee)
           FilledButton(

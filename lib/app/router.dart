@@ -421,9 +421,23 @@ GoRoute orderDetailRoute(GlobalKey<NavigatorState> rootKey, UserRole role) =>
           builder: (_, state) {
             final id = _orderId(state)!;
             return PdfViewerScreen(
-              title: 'Reçu n°$nbsp$id',
-              filename: 'recu-commande-$id.pdf',
+              title: 'Ticket de caisse',
+              subtitle: 'Commande n°$nbsp$id',
+              filename: 'ticket-commande-$id.pdf',
               document: receiptProvider(id),
+            );
+          },
+        ),
+        GoRoute(
+          path: 'facture',
+          parentNavigatorKey: rootKey,
+          builder: (_, state) {
+            final id = _orderId(state)!;
+            return PdfViewerScreen(
+              title: 'Facture',
+              subtitle: 'Commande n°$nbsp$id',
+              filename: 'facture-commande-$id.pdf',
+              document: invoiceProvider(id),
             );
           },
         ),

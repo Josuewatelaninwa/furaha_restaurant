@@ -7,12 +7,13 @@ import 'package:furaha_restaurant/app/widgets/async_value_view.dart';
 import 'package:furaha_restaurant/core/pdf/pdf_tools.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Affiche un PDF (reçu, rapport de caisse, cartes QR) avec les boutons
-/// « Imprimer » et « Partager ».
+/// Affiche un PDF (ticket de caisse, facture, rapport de caisse, cartes QR)
+/// avec les boutons « Imprimer » et « Partager ».
 class PdfViewerScreen extends ConsumerStatefulWidget {
   const PdfViewerScreen({
     super.key,
     required this.title,
+    this.subtitle,
     required this.filename,
     required this.document,
     this.actions = const [],
@@ -21,7 +22,14 @@ class PdfViewerScreen extends ConsumerStatefulWidget {
 
   final String title;
 
-  /// Nom du fichier partagé, par exemple `recu-commande-42.pdf`.
+  /// Une seconde ligne, plus petite, sous le titre (par exemple
+  /// « Commande n° 42 ») : le titre reste court sur un petit téléphone.
+  final String? subtitle;
+
+  /// Le nom du document à l'impression : « Facture – Commande n° 42 ».
+  String get documentName => subtitle == null ? title : '$title – $subtitle';
+
+  /// Nom du fichier partagé, par exemple `facture-commande-42.pdf`.
   final String filename;
 
   /// Le provider qui télécharge (ou fabrique) le PDF.
@@ -58,7 +66,22 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
     final tools = ref.watch(pdfToolsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: switch (widget.subtitle) {
+          null => Text(widget.title),
+          final subtitle => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.title),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        },
         actions: [
           ...widget.actions,
           IconButton(
@@ -67,7 +90,10 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
             onPressed: bytes == null
                 ? null
                 : () => unawaited(
-                    _run(() => tools.printDocument(bytes, name: widget.title)),
+                    _run(
+                      () =>
+                          tools.printDocument(bytes, name: widget.documentName),
+                    ),
                   ),
           ),
           IconButton(

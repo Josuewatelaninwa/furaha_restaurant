@@ -45,8 +45,11 @@ abstract final class AppRoutes {
   static String payOrder(UserRole role, int id) =>
       '${order(role, id)}/encaisser';
 
-  /// Reçu PDF d'une commande payée.
+  /// Ticket de caisse PDF d'une commande payée.
   static String receipt(UserRole role, int id) => '${order(role, id)}/recu';
+
+  /// Facture PDF d'une commande payée.
+  static String invoice(UserRole role, int id) => '${order(role, id)}/facture';
 
   /// Journal de caisse.
   static String journal(UserRole role) => '${homeFor(role)}/journal';

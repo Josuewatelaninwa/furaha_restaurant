@@ -13,6 +13,7 @@ import 'package:furaha_restaurant/features/affichage/presentation/display_mode_b
 import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/profil/presentation/profile_photo_editor.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Les comptes du personnel : créer, modifier (rôle, activation, mot de
@@ -156,6 +157,7 @@ class StaffView extends StatelessWidget {
                             UserAvatar(
                               name: user.name,
                               seed: user.id,
+                              imageUrl: user.photoUrl,
                               size: 32,
                             ),
                             const SizedBox(width: 12),
@@ -194,7 +196,11 @@ class StaffView extends StatelessWidget {
                     )
                   : ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: UserAvatar(name: user.name, seed: user.id),
+                      leading: UserAvatar(
+                        name: user.name,
+                        seed: user.id,
+                        imageUrl: user.photoUrl,
+                      ),
                       title: Text(_nameOf(user)),
                       subtitle: Text('${user.email}\n${user.role.spaceLabel}'),
                       isThreeLine: true,
@@ -232,7 +238,12 @@ class _StaffCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              UserAvatar(name: user.name, seed: user.id, size: 56),
+              UserAvatar(
+                name: user.name,
+                seed: user.id,
+                imageUrl: user.photoUrl,
+                size: 56,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -262,6 +273,28 @@ class _StaffCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// À droite de l'avatar, dans le formulaire d'un compte.
+class _PhotoHint extends StatelessWidget {
+  const _PhotoHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Photo de profil', style: theme.textTheme.titleSmall),
+        Text(
+          'Enregistrée dès qu’elle est choisie. JPG, PNG ou WebP.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -326,9 +359,14 @@ class _StaffFormState extends ConsumerState<StaffFormDialog> {
       onSubmit: _submit,
       onDelete: _isNew || locked ? null : _delete,
       children: [
+        // La photo de profil s'envoie à part, tout de suite (POST ou
+        // DELETE /users/{id}/photo ; /me/photo pour son propre compte) :
+        // le bouton « Enregistrer » ne concerne que les champs ci-dessous.
         if (widget.user case final user?) ...[
-          Center(
-            child: UserAvatar(name: user.name, seed: user.id, size: 64),
+          ProfilePhotoEditor(
+            account: user,
+            avatarSize: 64,
+            details: const _PhotoHint(),
           ),
           formGap,
         ],

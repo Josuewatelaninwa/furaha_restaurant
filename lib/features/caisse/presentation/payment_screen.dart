@@ -83,14 +83,22 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final user = ref.watch(currentUserProvider);
     if (order.statut == OrderStatus.payee) {
       return [
-        if (user != null)
+        if (user != null && order.hasDocumentsFor(user.role)) ...[
           FilledButton.icon(
             onPressed: () =>
                 context.pushReplacement(AppRoutes.receipt(user.role, order.id)),
             icon: const Icon(Icons.receipt_long_outlined),
-            label: const Text('Voir le reçu'),
+            label: const Text('Ticket de caisse'),
           ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () =>
+                context.pushReplacement(AppRoutes.invoice(user.role, order.id)),
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Facture'),
+          ),
+          const SizedBox(height: 12),
+        ],
         OutlinedButton(
           onPressed: () => context.pop(),
           child: const Text('Terminer'),

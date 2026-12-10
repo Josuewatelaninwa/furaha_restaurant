@@ -1,5 +1,5 @@
-import 'package:furaha_restaurant/core/format/formatters.dart';
 import 'package:furaha_restaurant/core/media/photo_picker.dart';
+import 'package:furaha_restaurant/core/media/photo_upload.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
 
 /// Une catégorie du menu (Entrées, Plats, Boissons…).
@@ -76,26 +76,11 @@ class Menu {
 }
 
 /// Les règles de l'API pour la photo d'un plat (StoreMenuItemRequest et
-/// UpdateMenuItemRequest) : JPG, PNG ou WebP, 2 048 Ko au plus.
-///
-/// L'app les vérifie avant l'envoi pour expliquer tout de suite ce qui ne
-/// va pas ; le serveur vérifie de toute façon.
+/// UpdateMenuItemRequest) : les mêmes que pour une photo de profil, voir
+/// [PhotoUploadRules] (JPG, PNG ou WebP, 2 048 Ko au plus).
 abstract final class MenuPhotoRules {
-  /// 2 048 Ko (la règle `max:2048` de Laravel compte en kilo-octets).
-  static const maxBytes = 2048 * 1024;
+  static const maxBytes = PhotoUploadRules.maxBytes;
 
-  /// Le message à afficher si [photo] ne respecte pas les règles, sinon
-  /// `null`.
-  static String? problemWith(PickedPhoto photo) {
-    if (photo.format == null) {
-      return 'Format non accepté$nbsp: choisissez une photo JPG, PNG ou '
-          'WebP.';
-    }
-    if (photo.sizeInBytes > maxBytes) {
-      return 'Cette photo pèse ${formatFileSize(photo.sizeInBytes)}, '
-          'or le serveur accepte 2${nbsp}Mo au plus. Choisissez une photo '
-          'plus légère.';
-    }
-    return null;
-  }
+  static String? problemWith(PickedPhoto photo) =>
+      PhotoUploadRules.problemWith(photo);
 }

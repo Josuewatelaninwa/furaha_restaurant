@@ -8,7 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fakes.dart';
 
-// L'espace Caisse dans l'app entière : encaissement, reçus et journal.
+// L'espace Caisse dans l'app entière : encaissement, ticket de caisse,
+// facture et journal.
 void main() {
   late FakeServer server;
   late FakePdfTools pdfTools;
@@ -114,7 +115,9 @@ void main() {
       find.text('Monnaie à rendre$nbsp: ${formatMoney(5)}'),
       findsOneWidget,
     );
-    expect(find.text('Voir le reçu'), findsOneWidget);
+    // La commande est payée : ticket de caisse et facture proposés.
+    expect(find.text('Ticket de caisse'), findsOneWidget);
+    expect(find.text('Facture'), findsOneWidget);
   });
 
   testWidgets('paiement partagé par carte', (tester) async {
@@ -184,7 +187,9 @@ void main() {
     );
   });
 
-  testWidgets('reçu PDF : affichage, impression et partage', (tester) async {
+  testWidgets('ticket de caisse PDF : affichage, impression et partage', (
+    tester,
+  ) async {
     server
       ..on('GET', '/orders', FakeResponse(200, pageJson([paid])))
       ..on('GET', '/orders/10', FakeResponse(200, {'data': paid}))
@@ -192,19 +197,74 @@ void main() {
     await pumpApp(tester);
     await tap(tester, find.text('Table 1'));
 
-    await tap(tester, find.text('Voir le reçu'));
+    await tap(tester, find.text('Ticket de caisse'));
 
-    expect(find.text('Reçu n°${nbsp}10'), findsOneWidget);
+    expect(server.requestsTo('GET', '/orders/10/receipt'), hasLength(1));
+    expect(find.text('Ticket de caisse'), findsOneWidget);
+    expect(find.text('Commande n°${nbsp}10'), findsOneWidget);
     expect(pdfTools.rasterized.single, fakePdf);
     expect(find.byType(Image), findsOneWidget);
 
     await tap(tester, find.byTooltip('Imprimer'));
     await tap(tester, find.byTooltip('Partager'));
-    expect(pdfTools.printed, ['Reçu n°${nbsp}10']);
-    expect(pdfTools.shared, ['recu-commande-10.pdf']);
+    expect(pdfTools.printed, ['Ticket de caisse – Commande n°${nbsp}10']);
+    expect(pdfTools.shared, ['ticket-commande-10.pdf']);
   });
 
-  testWidgets('reçu refusé (409) : le message de l’API', (tester) async {
+  testWidgets('facture PDF : affichage, impression et partage', (tester) async {
+    server
+      ..on('GET', '/orders', FakeResponse(200, pageJson([paid])))
+      ..on('GET', '/orders/10', FakeResponse(200, {'data': paid}))
+      ..on('GET', '/orders/10/invoice', FakeResponse(200, fakePdf));
+    // Une fenêtre haute : tous les boutons du détail sont construits.
+    tester.view
+      ..physicalSize = const Size(800, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    await tap(tester, find.text('Table 1'));
+
+    await tap(tester, find.text('Facture'));
+
+    expect(server.requestsTo('GET', '/orders/10/invoice'), hasLength(1));
+    expect(server.requestsTo('GET', '/orders/10/receipt'), isEmpty);
+    expect(find.text('Facture'), findsOneWidget);
+    expect(find.text('Commande n°${nbsp}10'), findsOneWidget);
+    expect(pdfTools.rasterized.single, fakePdf);
+
+    await tap(tester, find.byTooltip('Imprimer'));
+    await tap(tester, find.byTooltip('Partager'));
+    expect(pdfTools.printed, ['Facture – Commande n°${nbsp}10']);
+    expect(pdfTools.shared, ['facture-commande-10.pdf']);
+  });
+
+  testWidgets(
+    'après l’encaissement : la facture remplace l’écran de paiement',
+    (tester) async {
+      server
+        ..on(
+          'POST',
+          '/orders/10/payments',
+          FakeResponse(201, {'data': paymentJson()}),
+        )
+        ..on('GET', '/orders/10/invoice', FakeResponse(200, fakePdf));
+      await openPayment(tester);
+      server.on('GET', '/orders/10', FakeResponse(200, {'data': paid}));
+      await tap(tester, find.widgetWithText(FilledButton, 'Encaisser'));
+
+      await tap(tester, find.text('Facture'));
+
+      expect(find.text('Commande n°${nbsp}10'), findsOneWidget);
+      expect(server.requestsTo('GET', '/orders/10/invoice'), hasLength(1));
+      // Retour : le détail de la commande, pas l'écran de paiement.
+      // Le bouton retour de la barre (son infobulle, en français).
+      await tap(tester, find.byTooltip('Retour'));
+      expect(find.text('Commande payée'), findsNothing);
+      expect(find.text('Ticket de caisse'), findsOneWidget);
+    },
+  );
+
+  testWidgets('ticket refusé (409) : le message de l’API', (tester) async {
     server
       ..on('GET', '/orders', FakeResponse(200, pageJson([paid])))
       ..on('GET', '/orders/10', FakeResponse(200, {'data': paid}))
@@ -219,7 +279,7 @@ void main() {
     await pumpApp(tester);
     await tap(tester, find.text('Table 1'));
 
-    await tap(tester, find.text('Voir le reçu'));
+    await tap(tester, find.text('Ticket de caisse'));
 
     expect(
       find.text('Le reçu est disponible uniquement pour une commande payée.'),
