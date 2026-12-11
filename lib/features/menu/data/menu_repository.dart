@@ -112,6 +112,15 @@ class MenuRepository {
     return parseApi(() => MenuItem.fromJson(json.requireMap('data')));
   }
 
+  /// DELETE /menu-items/{id}/image (administration) : retire la photo du
+  /// plat, qui revient sans `image_url`. Sans effet si le plat n'en a pas.
+  Future<MenuItem> removeMenuItemImage(int id) async {
+    final json = await requestJson(
+      () => _dio.delete<Object?>('/menu-items/$id/image'),
+    );
+    return parseApi(() => MenuItem.fromJson(json.requireMap('data')));
+  }
+
   /// DELETE /menu-items/{id} : refusé (409) si le plat figure dans une
   /// commande (on le rend alors indisponible).
   Future<void> deleteMenuItem(int id) =>

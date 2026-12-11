@@ -1,11 +1,15 @@
-/// Les réglages du restaurant qui changent l'affichage : la devise des
-/// prix, l'autre devise acceptée et le fuseau horaire.
+/// Les réglages du restaurant qui changent l'affichage : son nom, ses
+/// coordonnées, la devise des prix, l'autre devise acceptée, le fuseau
+/// horaire et les modes de paiement.
 ///
-/// Ils viennent de la configuration (`--dart-define`, fichier
-/// `config/dev.json`), comme l'adresse de l'API, et doivent correspondre à
-/// ceux du backend (RESTAURANT_CURRENCY et APP_TIMEZONE de son `.env`).
-/// L'API ne les fournit pas encore (DEMANDE AU BACKEND n° 2) : le jour où
-/// elle le fera, ce sont ses valeurs qui feront foi.
+/// D'où ils viennent, du plus fiable au moins fiable :
+/// 1. l'API (GET /restaurant), lue après chaque connexion ;
+/// 2. la dernière réponse de l'API, gardée sur le téléphone (cache) ;
+/// 3. la configuration de l'app (`--dart-define`, fichier `config/*.json`),
+///    en dernier recours (premier lancement sans réseau).
+///
+/// Le chargement et le cache sont dans lib/features/restaurant ; ce fichier
+/// ne contient que les valeurs et leur lecture.
 library;
 
 /// Les devises que l'app sait afficher.
@@ -140,17 +144,40 @@ class RestaurantTimeZone {
   String get isoOffset => offsetLabel.substring(3);
 }
 
+/// Un mode de paiement accepté par le restaurant : son code pour l'API
+/// (`especes`, `carte`, `mobile_money`) et son libellé affiché.
+class PaymentModeOption {
+  const PaymentModeOption(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PaymentModeOption && other.code == code && other.label == label;
+
+  @override
+  int get hashCode => Object.hash(code, label);
+}
+
 /// Les réglages d'affichage du restaurant.
 class RestaurantSettings {
   const RestaurantSettings({
+    this.name = defaultName,
+    this.address = '',
+    this.phone = '',
     this.currencyCode = 'USD',
     this.otherCurrencyCode = 'CDF',
     this.timeZoneName = 'Africa/Lubumbashi',
+    this.paymentModes = defaultPaymentModes,
   });
 
   /// Lit les valeurs données au lancement (`flutter run`, `flutter build`).
   const RestaurantSettings.fromEnvironment()
-    : currencyCode = const String.fromEnvironment(
+    : name = defaultName,
+      address = '',
+      phone = '',
+      currencyCode = const String.fromEnvironment(
         'RESTAURANT_CURRENCY',
         defaultValue: 'USD',
       ),
@@ -161,7 +188,84 @@ class RestaurantSettings {
       timeZoneName = const String.fromEnvironment(
         'RESTAURANT_TIMEZONE',
         defaultValue: 'Africa/Lubumbashi',
-      );
+      ),
+      paymentModes = defaultPaymentModes;
+
+  /// Lit la réponse de GET /restaurant (son objet `data`) :
+  /// `{nom, adresse, telephone, devise, fuseau_horaire,
+  /// modes_paiement: [{code, libelle}]}`.
+  ///
+  /// Chaque valeur absente ou illisible est prise dans [fallback] (le
+  /// cache ou la configuration) : une devise inconnue de l'app, par
+  /// exemple, ne doit pas tout bloquer. L'autre devise acceptée vient
+  /// toujours de [fallback] : l'API ne la donne pas.
+  factory RestaurantSettings.fromApi(
+    Map<String, dynamic> json, {
+    required RestaurantSettings fallback,
+  }) {
+    String? text(String key) {
+      final value = json[key];
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    }
+
+    final currency = text('devise');
+    final timeZone = text('fuseau_horaire');
+    final modes = <PaymentModeOption>[
+      if (json['modes_paiement'] case final List<Object?> list)
+        for (final item in list)
+          if (item
+              case {'code': final String code, 'libelle': final String label}
+              when code.trim().isNotEmpty && label.trim().isNotEmpty)
+            PaymentModeOption(code.trim(), label.trim()),
+    ];
+    return RestaurantSettings(
+      name: text('nom') ?? fallback.name,
+      address: text('adresse') ?? fallback.address,
+      phone: text('telephone') ?? fallback.phone,
+      currencyCode: currency != null && Currency.fromCode(currency) != null
+          ? currency
+          : fallback.currencyCode,
+      otherCurrencyCode: fallback.otherCurrencyCode,
+      timeZoneName:
+          timeZone != null && RestaurantTimeZone.fromName(timeZone) != null
+          ? timeZone
+          : fallback.timeZoneName,
+      paymentModes: modes.isEmpty ? fallback.paymentModes : modes,
+    );
+  }
+
+  /// Le nom affiché quand l'API ne l'a pas encore donné.
+  static const defaultName = 'Furaha Restaurant';
+
+  /// Les modes de paiement acceptés par l'API (StorePaymentRequest), avec
+  /// les libellés de son fichier config/restaurant.php.
+  static const defaultPaymentModes = [
+    PaymentModeOption('especes', 'Espèces'),
+    PaymentModeOption('carte', 'Carte'),
+    PaymentModeOption('mobile_money', 'Mobile money'),
+  ];
+
+  /// Le nom du restaurant (RESTAURANT_NAME du backend).
+  final String name;
+
+  /// L'adresse et le téléphone du restaurant (vides tant que l'API ne les
+  /// a pas donnés).
+  final String address;
+  final String phone;
+
+  /// Les modes de paiement proposés à la caisse, dans l'ordre de l'API.
+  final List<PaymentModeOption> paymentModes;
+
+  /// Le libellé du mode de paiement [code] (« Mobile money »), ou `null`
+  /// si le restaurant ne le liste pas.
+  String? paymentModeLabel(String code) {
+    for (final mode in paymentModes) {
+      if (mode.code == code) {
+        return mode.label;
+      }
+    }
+    return null;
+  }
 
   /// RESTAURANT_CURRENCY : la devise des prix (celle de la base de
   /// données), USD ou CDF.
@@ -200,7 +304,55 @@ class RestaurantSettings {
       'RESTAURANT_TIMEZONE n’est pas un fuseau reconnu, par exemple '
           'Africa/Lubumbashi ou UTC+02:00 (valeur reçue : $timeZoneName).',
   ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is RestaurantSettings &&
+      other.name == name &&
+      other.address == address &&
+      other.phone == phone &&
+      other.currencyCode == currencyCode &&
+      other.otherCurrencyCode == otherCurrencyCode &&
+      other.timeZoneName == timeZoneName &&
+      _sameModes(other.paymentModes, paymentModes);
+
+  @override
+  int get hashCode => Object.hash(
+    name,
+    address,
+    phone,
+    currencyCode,
+    otherCurrencyCode,
+    timeZoneName,
+    Object.hashAll(paymentModes),
+  );
+
+  static bool _sameModes(List<PaymentModeOption> a, List<PaymentModeOption> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
 
-/// Les réglages de cette version de l'app, figés à la compilation.
-const restaurantSettings = RestaurantSettings.fromEnvironment();
+var _current = const RestaurantSettings.fromEnvironment();
+
+/// Les réglages en vigueur, lus par les fonctions de mise en forme
+/// (formatMoney, formatTime…), qui sont appelées partout sans accès à
+/// Riverpod.
+///
+/// Au lancement : ceux de la configuration. Ensuite, RestaurantController
+/// (lib/features/restaurant) les remplace par ceux du cache, puis de l'API,
+/// avant l'ouverture des écrans du personnel. Ne pas les modifier ailleurs.
+RestaurantSettings get restaurantSettings => _current;
+
+/// Remplace les réglages en vigueur. Réservé à RestaurantController (et
+/// aux tests, pour revenir aux valeurs de départ).
+void applyRestaurantSettings(RestaurantSettings settings) {
+  _current = settings;
+}

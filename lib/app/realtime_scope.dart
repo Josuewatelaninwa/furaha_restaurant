@@ -14,6 +14,7 @@ import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/caisse/data/caisse_repository.dart';
 import 'package:furaha_restaurant/features/commandes/application/orders_controllers.dart';
 import 'package:furaha_restaurant/features/commandes/domain/order.dart';
+import 'package:furaha_restaurant/features/reservations/application/reservations_controller.dart';
 import 'package:furaha_restaurant/features/reservations/data/reservations_repository.dart';
 import 'package:furaha_restaurant/features/reservations/domain/reservation.dart';
 import 'package:furaha_restaurant/features/tables/data/tables_repository.dart';
@@ -94,7 +95,7 @@ RealtimeNotice? noticeFor(RealtimeEvent event, User user) {
             ? AppRoutes.calls(role)
             : null,
       );
-    case 'reservation.creee':
+    case reservationCreatedEvent:
       final reservation = _tryParse(
         () => Reservation.fromJson(event.data.requireMap('reservation')),
       );
@@ -204,9 +205,18 @@ class RealtimeScope extends ConsumerWidget {
         ..invalidate(pendingCallsCountProvider);
     }
     if (reservationsChanged) {
+      // Les listes de réservations se mettent à jour seules, sans
+      // requête (ReservationsListController écoute les messages). Seuls
+      // la pastille (demandes à confirmer, toutes dates) et les tables
+      // prises d'un jour sont relus : deux petites requêtes, et seulement
+      // s'ils sont affichés.
       ref
-        ..invalidate(reservationsProvider)
-        ..invalidate(pendingReservationsCountProvider);
+        ..invalidate(pendingReservationsCountProvider)
+        ..invalidate(dayBookingsProvider);
+      // Après une coupure, des messages ont pu être manqués : on recharge.
+      if (name == RealtimeEvent.reconnectedName) {
+        ref.invalidate(reservationsProvider);
+      }
     }
   }
 

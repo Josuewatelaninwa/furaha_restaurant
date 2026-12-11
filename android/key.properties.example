@@ -1,0 +1,16 @@
+# Modèle du fichier android/key.properties (signature de la version finale).
+#
+# 1. Copiez ce fichier en android/key.properties (même dossier).
+# 2. Remplacez chaque valeur par la vôtre.
+# 3. Ne commitez JAMAIS key.properties ni le fichier .jks : ils sont ignorés
+#    par Git (.gitignore), et ils permettent de publier des mises à jour de
+#    l'app à votre place.
+#
+# Chemin du fichier de clé : absolu, avec des barres obliques (/) même sous
+# Windows (une barre inverse \ est un caractère spécial dans ce format).
+# Rangez la clé HORS du projet, et gardez-en une copie de sauvegarde : sans
+# elle, plus aucune mise à jour de l'app ne pourra être installée.
+storeFile=C:/chemin/vers/furaha-upload.jks
+storePassword=MOT-DE-PASSE-DU-FICHIER
+keyAlias=furaha-upload
+keyPassword=MOT-DE-PASSE-DE-LA-CLE

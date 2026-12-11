@@ -162,6 +162,49 @@ Map<String, Object> reservationsQuery(ReservationsFilter filter) => {
   'statut': ?filter.statuses,
 };
 
+/// Vrai si [reservation] a sa place dans une liste filtrée par [filter] :
+/// même jour du restaurant, et un des statuts demandés (s'il y en a).
+bool matchesReservationsFilter(
+  Reservation reservation,
+  ReservationsFilter filter,
+) {
+  final date = filter.date;
+  if (date != null &&
+      apiDate(restaurantWallTime(reservation.dateHeure)) != date) {
+    return false;
+  }
+  final statuses = filter.statuses;
+  return statuses == null ||
+      statuses.split(',').contains(reservation.statut.apiValue);
+}
+
+/// L'ordre de GET /reservations : par date et heure, puis par numéro.
+int compareReservations(Reservation a, Reservation b) {
+  final byTime = a.dateHeure.compareTo(b.dateHeure);
+  return byTime != 0 ? byTime : a.id.compareTo(b.id);
+}
+
+/// [list] mise à jour avec [reservation], nouvelle ou modifiée (message
+/// temps réel, ou réponse de l'API après une action) :
+/// - déjà dans la liste : remplacée, jamais en double ;
+/// - elle correspond au [filter] : ajoutée, à sa place dans l'ordre ;
+/// - elle n'y correspond plus (par exemple une demande confirmée, dans la
+///   liste « À confirmer ») : retirée.
+List<Reservation> mergeReservation(
+  List<Reservation> list,
+  Reservation reservation,
+  ReservationsFilter filter,
+) {
+  final others = [
+    for (final item in list)
+      if (item.id != reservation.id) item,
+  ];
+  if (!matchesReservationsFilter(reservation, filter)) {
+    return others;
+  }
+  return [...others, reservation]..sort(compareReservations);
+}
+
 /// Le jour du restaurant à l'instant [now] (minuit, en UTC) : le filtre
 /// par défaut de la liste.
 DateTime restaurantToday(DateTime now) {

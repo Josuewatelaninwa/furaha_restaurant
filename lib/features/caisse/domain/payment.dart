@@ -1,3 +1,4 @@
+import 'package:furaha_restaurant/core/config/restaurant_settings.dart';
 import 'package:furaha_restaurant/core/network/json_reader.dart';
 
 export 'package:furaha_restaurant/core/format/amount_input.dart';
@@ -8,19 +9,43 @@ enum PaymentMode {
   carte('carte', 'Carte'),
   mobileMoney('mobile_money', 'Mobile money');
 
-  const PaymentMode(this.apiValue, this.label);
+  const PaymentMode(this.apiValue, this.defaultLabel);
 
   final String apiValue;
-  final String label;
 
-  /// Libellé d'un mode reçu de l'API (le texte brut s'il est inconnu).
-  static String labelOf(String apiValue) {
+  /// Le libellé de l'app, quand le restaurant n'en donne pas.
+  final String defaultLabel;
+
+  /// Le libellé affiché : celui du restaurant (GET /restaurant), sinon
+  /// celui de l'app.
+  String get label =>
+      restaurantSettings.paymentModeLabel(apiValue) ?? defaultLabel;
+
+  /// Le mode de code [apiValue], ou `null` s'il est inconnu de l'app.
+  static PaymentMode? fromApi(String apiValue) {
     for (final mode in values) {
       if (mode.apiValue == apiValue) {
-        return mode.label;
+        return mode;
       }
     }
-    return apiValue;
+    return null;
+  }
+
+  /// Libellé d'un mode reçu de l'API (le texte brut s'il est inconnu).
+  static String labelOf(String apiValue) =>
+      fromApi(apiValue)?.label ??
+      restaurantSettings.paymentModeLabel(apiValue) ??
+      apiValue;
+
+  /// Les modes proposés à la caisse : ceux que le restaurant accepte (GET
+  /// /restaurant), dans son ordre, et que l'app sait encaisser. Si la
+  /// liste du restaurant n'en contient aucun, tous ceux de l'app.
+  static List<PaymentMode> get offered {
+    final modes = [
+      for (final option in restaurantSettings.paymentModes)
+        ?fromApi(option.code),
+    ];
+    return modes.isEmpty ? values : modes;
   }
 }
 

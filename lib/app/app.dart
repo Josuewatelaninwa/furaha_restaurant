@@ -9,6 +9,7 @@ import 'package:furaha_restaurant/app/widgets/brand_widgets.dart';
 import 'package:furaha_restaurant/app/widgets/config_error_screen.dart';
 import 'package:furaha_restaurant/core/config/app_config.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
+import 'package:furaha_restaurant/features/restaurant/application/restaurant_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Le widget racine de l'app.
@@ -55,6 +56,10 @@ class _FurahaAppState extends ConsumerState<FurahaApp> {
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
+    // Construit les réglages du restaurant dès le lancement (cache, sinon
+    // configuration) : les montants et les heures sont justes dès le
+    // premier écran. Voir RestaurantController.
+    ref.watch(restaurantSettingsProvider);
 
     if (!config.isValid) {
       return MaterialApp(

@@ -15,6 +15,7 @@ import 'package:furaha_restaurant/features/affichage/presentation/display_mode_b
 import 'package:furaha_restaurant/features/affichage/presentation/layouts.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/reservations/application/reservations_controller.dart';
 import 'package:furaha_restaurant/features/reservations/data/reservations_repository.dart';
 import 'package:furaha_restaurant/features/reservations/domain/reservation.dart';
 import 'package:furaha_restaurant/features/reservations/presentation/reservation_forms.dart';
@@ -78,8 +79,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filter = reservationsFilter(day: _day, statuses: _statuses);
-    final provider = reservationsProvider(filter);
+    final provider = reservationsProvider(_filter);
     final reservations = ref.watch(provider);
     final pending = ref.watch(pendingReservationsCountProvider).value ?? 0;
     final now =
@@ -265,7 +265,23 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     return groups;
   }
 
-  void _refresh() {
+  ReservationsFilter get _filter =>
+      reservationsFilter(day: _day, statuses: _statuses);
+
+  /// Après une action réussie sur ce téléphone : la liste affichée prend
+  /// la réservation renvoyée par l'API, sans tout recharger (le message
+  /// temps réel de la même action ne la mettra pas en double). La pastille
+  /// et les tables prises d'un jour sont relues.
+  void _applyChange(Reservation updated) {
+    ref.read(reservationsProvider(_filter).notifier).apply(updated);
+    ref
+      ..invalidate(pendingReservationsCountProvider)
+      ..invalidate(dayBookingsProvider);
+  }
+
+  /// Après un échec (409 : un collègue a déjà confirmé ou annulé) : tout
+  /// est relu, pour afficher le vrai état.
+  void _reload() {
     ref
       ..invalidate(reservationsProvider)
       ..invalidate(pendingReservationsCountProvider)
@@ -280,7 +296,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     if (created == null || !mounted) {
       return;
     }
-    _refresh();
+    _applyChange(created);
     showMessage(
       context,
       created.statut == ReservationStatus.confirmee
@@ -298,7 +314,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     if (confirmed == null || !mounted) {
       return;
     }
-    _refresh();
+    _applyChange(confirmed);
     showMessage(
       context,
       'Réservation de ${confirmed.nomClient} confirmée, '
@@ -376,16 +392,17 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     try {
       final updated = await action();
       if (mounted) {
+        _applyChange(updated);
         onDone(updated);
       }
     } on ApiException catch (error) {
       if (mounted) {
         showMessage(context, error.message);
+        _reload();
       }
     } finally {
       if (mounted) {
         setState(() => _busy.remove(reservation.id));
-        _refresh();
       }
     }
   }

@@ -3,9 +3,9 @@
 /// Écrites à la main (quelques lignes) plutôt qu'avec le paquet intl : pas
 /// de dépendance en plus, et un comportement identique dans les tests.
 ///
-/// Les heures sont celles du restaurant (son fuseau horaire, réglé dans la
-/// configuration), et non celles du réglage de chaque téléphone : tout le
-/// personnel voit les mêmes heures.
+/// Les heures sont celles du restaurant (son fuseau horaire, donné par
+/// l'API, sinon par le cache ou la configuration), et non celles du réglage
+/// de chaque téléphone : tout le personnel voit les mêmes heures.
 library;
 
 import 'package:furaha_restaurant/core/config/restaurant_settings.dart';

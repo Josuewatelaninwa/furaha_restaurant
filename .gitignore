@@ -51,3 +51,14 @@ app.*.map.json
 # Copiez config/dev.example.json en config/dev.json, puis adaptez-le.
 /config/dev.json
 /config/web.json
+# Réglages de l'APK de test sur téléphone (même contenu que dev.json).
+/config/phone.json
+# Réglages de la version de production (adresse https et clé publique Reverb).
+# Copiez config/prod.example.json en config/prod.json, puis adaptez-le.
+/config/prod.json
+
+# Signature Android : fichier de mots de passe et clés. À ne JAMAIS commiter
+# (android/.gitignore les ignore déjà ; ces lignes protègent tout le dépôt).
+key.properties
+*.jks
+*.keystore

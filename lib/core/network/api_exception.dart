@@ -89,13 +89,21 @@ class ApiException implements Exception {
     return ApiException(
       kind: ApiErrorKind.server,
       statusCode: status,
-      message:
-          serverMessage ??
-          'Erreur du serveur${status == null ? '' : ' (code $status)'}. '
-              'Réessayez plus tard.',
+      message: serverMessage ?? _fallbackMessage(status),
       fieldErrors: fieldErrors,
     );
   }
+
+  /// Le texte de l'app quand une erreur arrive sans message : en pratique,
+  /// une page d'erreur d'un intermédiaire (proxy, hébergeur), car le
+  /// backend répond toujours `{message}` en français (404, 405, 429, 500).
+  static String _fallbackMessage(int? status) => switch (status) {
+    404 => 'Élément introuvable sur le serveur. Il a peut-être été supprimé.',
+    429 => 'Trop de tentatives. Patientez un instant, puis réessayez.',
+    _ =>
+      'Erreur du serveur${status == null ? '' : ' (code $status)'}. '
+          'Réessayez plus tard.',
+  };
 
   /// Messages de l'app, utilisés seulement quand le serveur n'a rien dit.
   static const networkMessage =

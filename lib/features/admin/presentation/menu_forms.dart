@@ -59,6 +59,13 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
   /// garde la photo actuelle, s'il y en a une).
   PickedPhoto? _photo;
 
+  /// Le plat tel que l'API le connaît : il change quand on retire sa
+  /// photo, sans fermer le formulaire.
+  late MenuItem? _item = widget.item;
+
+  /// Vrai pendant le retrait de la photo.
+  var _removingPhoto = false;
+
   var _busy = false;
   var _errors = <String, String?>{};
   String? _error;
@@ -83,15 +90,17 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
       onDelete: _isNew ? null : _delete,
       children: [
         _PhotoField(
-          item: widget.item,
+          item: _item,
           picked: _photo,
           error: _errors['image'],
-          enabled: !_busy,
+          enabled: !_busy && !_removingPhoto,
+          removing: _removingPhoto,
           onPick: _pickPhoto,
           onClear: () => setState(() {
             _photo = null;
             _errors = {..._errors, 'image': null};
           }),
+          onRemove: _removePhoto,
         ),
         formGap,
         TextField(
@@ -219,6 +228,53 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
     });
   }
 
+  /// « Retirer la photo » : après confirmation, la photo est supprimée
+  /// tout de suite par l'API (DELETE /menu-items/{id}/image), sans attendre
+  /// « Enregistrer ». Le menu derrière le formulaire est rechargé.
+  Future<void> _removePhoto() async {
+    final item = _item;
+    if (item == null) {
+      return;
+    }
+    final confirmed = await confirmAction(
+      context,
+      title: 'Retirer la photo$nbsp?',
+      message:
+          '${item.nom} s’affichera sans photo dans le menu. Vous pourrez en '
+          'choisir une autre plus tard.',
+      confirmLabel: 'Retirer la photo',
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    setState(() {
+      _removingPhoto = true;
+      _errors = {..._errors, 'image': null};
+    });
+    try {
+      final updated = await ref
+          .read(menuRepositoryProvider)
+          .removeMenuItemImage(item.id);
+      if (mounted) {
+        setState(() => _item = updated);
+        ref.invalidate(menuProvider);
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() {
+          _errors = {
+            ..._errors,
+            'image': error.fieldError('image') ?? error.message,
+          };
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _removingPhoto = false);
+      }
+    }
+  }
+
   Future<void> _delete() async {
     final item = widget.item!;
     final confirmed = await confirmAction(
@@ -270,19 +326,21 @@ class _MenuItemFormState extends ConsumerState<MenuItemFormDialog> {
 }
 
 /// La photo du plat dans son formulaire : un aperçu, et les boutons pour
-/// en choisir une (galerie) ou en prendre une (appareil photo, sur
-/// téléphone).
+/// en choisir une (galerie), en prendre une (appareil photo, sur
+/// téléphone) ou retirer la photo actuelle.
 ///
-/// L'API remplace la photo quand on en envoie une nouvelle, mais ne sait
-/// pas encore la retirer : pas de bouton « Supprimer la photo ».
+/// Une nouvelle photo part avec « Enregistrer » ; le retrait, lui, est
+/// immédiat, après confirmation.
 class _PhotoField extends StatelessWidget {
   const _PhotoField({
     required this.item,
     required this.picked,
     required this.error,
     required this.enabled,
+    required this.removing,
     required this.onPick,
     required this.onClear,
+    required this.onRemove,
   });
 
   /// Le plat modifié (`null` : nouveau plat).
@@ -290,8 +348,12 @@ class _PhotoField extends StatelessWidget {
   final PickedPhoto? picked;
   final String? error;
   final bool enabled;
+
+  /// Vrai pendant le retrait de la photo.
+  final bool removing;
   final ValueChanged<PhotoSource> onPick;
   final VoidCallback onClear;
+  final VoidCallback onRemove;
 
   static const _size = 88.0;
 
@@ -340,9 +402,9 @@ class _PhotoField extends StatelessWidget {
           'l’enregistrement.';
     } else if (item != null && hasCurrent) {
       preview = DishPhoto(item: item);
-      hint =
-          'Pour remplacer la photo, choisissez-en une autre. La retirer '
-          'n’est pas encore possible.';
+      hint = removing
+          ? 'Retrait de la photo…'
+          : 'Pour remplacer la photo, choisissez-en une autre.';
     } else {
       preview = const ImagePlaceholder(icon: dishPlaceholderIcon);
       hint = 'JPG, PNG ou WebP, 2${nbsp}Mo au plus.';
@@ -389,6 +451,12 @@ class _PhotoField extends StatelessWidget {
               TextButton(
                 onPressed: enabled ? onClear : null,
                 child: const Text('Annuler ce choix'),
+              )
+            else if (item != null && hasCurrent)
+              TextButton.icon(
+                onPressed: enabled ? onRemove : null,
+                icon: const Icon(Icons.hide_image_outlined),
+                label: const Text('Retirer la photo'),
               ),
           ],
         ),

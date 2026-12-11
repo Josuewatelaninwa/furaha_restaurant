@@ -11,7 +11,7 @@ class AppConfig {
   const AppConfig({
     required this.apiBaseUrl,
     this.reverb = const ReverbConfig(),
-    this.restaurant = restaurantSettings,
+    this.restaurant = const RestaurantSettings.fromEnvironment(),
   });
 
   /// Lit les valeurs données au lancement (`flutter run`, `flutter build`).
@@ -36,7 +36,8 @@ class AppConfig {
 
   /// Devise des prix, autre devise acceptée et fuseau horaire du
   /// restaurant (RESTAURANT_CURRENCY, RESTAURANT_OTHER_CURRENCY,
-  /// RESTAURANT_TIMEZONE).
+  /// RESTAURANT_TIMEZONE) : le dernier recours, quand ni l'API ni le cache
+  /// ne les ont donnés (voir lib/features/restaurant).
   final RestaurantSettings restaurant;
 
   /// Hôte du serveur Reverb : REVERB_HOST, ou à défaut celui de l'API.

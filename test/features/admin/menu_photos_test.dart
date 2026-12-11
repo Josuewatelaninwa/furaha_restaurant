@@ -157,10 +157,7 @@ void main() {
 
     await tap(tester, find.text('Poulet braisé'));
     expect(
-      find.text(
-        'Pour remplacer la photo, choisissez-en une autre. La retirer '
-        'n’est pas encore possible.',
-      ),
+      find.text('Pour remplacer la photo, choisissez-en une autre.'),
       findsOneWidget,
     );
     await tap(tester, find.text('Changer de photo'));
@@ -292,6 +289,114 @@ void main() {
     expect(find.text('Annuler ce choix'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('retirer la photo d’un plat : confirmation, puis DELETE', (
+    tester,
+  ) async {
+    server.on(
+      'DELETE',
+      '/menu-items/1/image',
+      FakeResponse(200, {'data': menuItemJson()}),
+    );
+    await openMenu(tester);
+    final menuLoads = server.requestsTo('GET', '/menu-items').length;
+
+    await tap(tester, find.text('Poulet braisé'));
+    expect(find.text('Retirer la photo'), findsOneWidget);
+
+    // « Annuler » dans la confirmation : rien n'est envoyé.
+    await tap(tester, find.text('Retirer la photo'));
+    expect(find.text('Retirer la photo$nbsp?'), findsOneWidget);
+    expect(
+      find.text(
+        'Poulet braisé s’affichera sans photo dans le menu. Vous pourrez en '
+        'choisir une autre plus tard.',
+      ),
+      findsOneWidget,
+    );
+    await tap(tester, find.text('Annuler').last);
+    expect(server.requestsTo('DELETE', '/menu-items/1/image'), isEmpty);
+
+    await tap(tester, find.text('Retirer la photo'));
+    await tap(tester, find.text('Retirer la photo').last);
+
+    expect(server.requestsTo('DELETE', '/menu-items/1/image'), hasLength(1));
+    // Le formulaire reste ouvert, sans photo ; le menu est rechargé.
+    expect(find.text('Modifier le plat'), findsOneWidget);
+    expect(find.text('Retirer la photo'), findsNothing);
+    expect(find.text('Choisir une photo'), findsOneWidget);
+    expect(find.text('JPG, PNG ou WebP, 2${nbsp}Mo au plus.'), findsOneWidget);
+    expect(server.requestsTo('GET', '/menu-items').length, menuLoads + 1);
+  });
+
+  testWidgets('retrait refusé par l’API : son message sous la photo', (
+    tester,
+  ) async {
+    server.on(
+      'DELETE',
+      '/menu-items/1/image',
+      const FakeResponse(403, {
+        'message': 'Action réservée à l’administration.',
+      }),
+    );
+    await openMenu(tester);
+    await tap(tester, find.text('Poulet braisé'));
+    await tap(tester, find.text('Retirer la photo'));
+    await tap(tester, find.text('Retirer la photo').last);
+
+    expect(find.text('Action réservée à l’administration.'), findsOneWidget);
+    // La photo est toujours là : on peut réessayer.
+    expect(find.text('Retirer la photo'), findsOneWidget);
+  });
+
+  testWidgets('« Retirer la photo » : seulement pour un plat illustré', (
+    tester,
+  ) async {
+    picker.next = PickedPhoto(onePixelPng);
+    await openMenu(tester);
+
+    // Plat sans photo : rien à retirer.
+    await tap(tester, find.text('Sambusa'));
+    expect(find.text('Retirer la photo'), findsNothing);
+    await tap(tester, find.text('Annuler'));
+
+    // Nouvelle photo choisie : « Annuler ce choix » remplace le bouton.
+    await tap(tester, find.text('Poulet braisé'));
+    await tap(tester, find.text('Changer de photo'));
+    expect(find.text('Annuler ce choix'), findsOneWidget);
+    expect(find.text('Retirer la photo'), findsNothing);
+  });
+
+  testWidgets(
+    'cuisine : disponibilité seulement, jamais « Retirer la photo »',
+    (tester) async {
+      server
+        ..on(
+          'GET',
+          '/me',
+          FakeResponse(200, {'data': userJson(role: 'cuisinier')}),
+        )
+        ..on(
+          'PATCH',
+          '/menu-items/1/availability',
+          FakeResponse(200, {
+            'data': menuItemJson(disponible: false, imageUrl: photoUrl),
+          }),
+        );
+      await openMenu(tester);
+
+      expect(find.text('Disponibilité des plats'), findsOneWidget);
+      // Toucher le plat illustré change sa disponibilité : aucun formulaire.
+      await tap(tester, find.text('Poulet braisé'));
+      expect(
+        server.requestsTo('PATCH', '/menu-items/1/availability'),
+        hasLength(1),
+      );
+      expect(find.text('Modifier le plat'), findsNothing);
+      expect(find.text('Retirer la photo'), findsNothing);
+      expect(server.requestsTo('DELETE', '/menu-items/1/image'), isEmpty);
+    },
+  );
 
   testWidgets('avatars à initiales : comptes, formulaire, Mon compte', (
     tester,

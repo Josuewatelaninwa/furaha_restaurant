@@ -60,15 +60,8 @@ final reservationsRepositoryProvider = Provider<ReservationsRepository>(
   (ref) => ReservationsRepository(ref.watch(dioProvider)),
 );
 
-/// Les réservations qui correspondent à un filtre (jour, statuts).
-final reservationsProvider = FutureProvider.autoDispose
-    .family<List<Reservation>, ReservationsFilter>(
-      (ref, filter) async =>
-          (await ref
-                  .watch(reservationsRepositoryProvider)
-                  .list(reservationsQuery(filter)))
-              .items,
-    );
+// La liste filtrée (reservationsProvider), mise à jour en temps réel, est
+// dans application/reservations_controller.dart.
 
 /// Les réservations qui bloquent une table un jour donné (AAAA-MM-JJ) :
 /// confirmées ou honorées. Sert à ne proposer que les tables libres sur un

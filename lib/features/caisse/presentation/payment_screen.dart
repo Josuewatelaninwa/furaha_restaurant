@@ -28,7 +28,12 @@ class PaymentScreen extends ConsumerStatefulWidget {
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   final _amount = TextEditingController();
   final _received = TextEditingController();
-  var _mode = PaymentMode.especes;
+
+  /// Le mode choisi : les espèces si le restaurant les accepte, sinon le
+  /// premier mode proposé.
+  var _mode = PaymentMode.offered.contains(PaymentMode.especes)
+      ? PaymentMode.especes
+      : PaymentMode.offered.first;
   var _sending = false;
   String? _amountError;
   String? _receivedError;
@@ -126,7 +131,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       const SizedBox(height: 8),
       SegmentedButton<PaymentMode>(
         segments: [
-          for (final mode in PaymentMode.values)
+          for (final mode in PaymentMode.offered)
             ButtonSegment(value: mode, label: Text(mode.label)),
         ],
         selected: {_mode},

@@ -10,6 +10,7 @@ import 'package:furaha_restaurant/features/appels/application/call_sounds.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
 import 'package:furaha_restaurant/features/profil/presentation/profile_photo_editor.dart';
+import 'package:furaha_restaurant/features/restaurant/application/restaurant_controller.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -159,15 +160,17 @@ class AccountSheet extends ConsumerWidget {
   }
 }
 
-/// Les réglages du restaurant utilisés par l'app : devise des prix, autre
-/// devise acceptée et fuseau horaire (voir [RestaurantSettings]).
-class RestaurantInfo extends StatelessWidget {
+/// Les réglages du restaurant utilisés par l'app : nom, adresse, téléphone,
+/// devise des prix, autre devise acceptée, fuseau horaire et modes de
+/// paiement (voir RestaurantController : API, sinon cache, sinon
+/// configuration).
+class RestaurantInfo extends ConsumerWidget {
   const RestaurantInfo({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final settings = restaurantSettings;
+    final settings = ref.watch(restaurantSettingsProvider);
     final currency = settings.currency;
     final other = settings.otherCurrency;
     final zone = settings.timeZone;
@@ -188,8 +191,12 @@ class RestaurantInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(BrandTexts.appName, style: theme.textTheme.titleMedium),
+        Text(settings.name, style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
+        if (settings.address.isNotEmpty)
+          line(Icons.place_outlined, settings.address),
+        if (settings.phone.isNotEmpty)
+          line(Icons.call_outlined, settings.phone),
         line(
           Icons.payments_outlined,
           'Prix en ${currency.name} (${currency.symbol})',
@@ -203,6 +210,12 @@ class RestaurantInfo extends StatelessWidget {
           Icons.schedule,
           'Heures du restaurant$nbsp: ${zone.name} (${zone.offsetLabel})',
         ),
+        if (settings.paymentModes.isNotEmpty)
+          line(
+            Icons.point_of_sale_outlined,
+            'Paiements acceptés$nbsp: '
+            '${settings.paymentModes.map((mode) => mode.label).join(', ')}',
+          ),
       ],
     );
   }

@@ -76,6 +76,35 @@ void main() {
     expect(error.fieldErrors, isEmpty);
   });
 
+  group('messages en français du backend : affichés tels quels', () {
+    for (final (status, message) in [
+      (404, 'Ressource introuvable.'),
+      (429, 'Trop de tentatives. Réessayez dans 42 secondes.'),
+      (500, 'Erreur interne du serveur. Réessayez plus tard.'),
+    ]) {
+      test('$status', () {
+        final error = ApiException.fromDio(
+          badResponse(status, {'message': message}),
+        );
+        expect(error.kind, ApiErrorKind.server);
+        expect(error.statusCode, status);
+        expect(error.message, message);
+        expect(error.isConnectivityProblem, isFalse);
+      });
+    }
+  });
+
+  test('404 et 429 sans message : texte de secours de l’app', () {
+    expect(
+      ApiException.fromDio(badResponse(404, '<html>Not Found</html>')).message,
+      'Élément introuvable sur le serveur. Il a peut-être été supprimé.',
+    );
+    expect(
+      ApiException.fromDio(badResponse(429, null)).message,
+      'Trop de tentatives. Patientez un instant, puis réessayez.',
+    );
+  });
+
   test('requête annulée : message dédié', () {
     final error = ApiException.fromDio(
       DioException(requestOptions: request, type: DioExceptionType.cancel),

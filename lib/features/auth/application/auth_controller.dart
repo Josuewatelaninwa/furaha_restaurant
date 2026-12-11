@@ -7,6 +7,7 @@ import 'package:furaha_restaurant/core/network/api_exception.dart';
 import 'package:furaha_restaurant/core/storage/token_storage.dart';
 import 'package:furaha_restaurant/features/auth/data/auth_repository.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/restaurant/application/restaurant_controller.dart';
 
 // L'horloge vivait ici en F1 : on la réexporte pour les fichiers qui
 // l'importent encore depuis ce fichier.
@@ -87,8 +88,13 @@ class AuthController extends Notifier<AuthState> {
     }
 
     _session.current = saved;
+    // Les réglages du restaurant se chargent pendant que l'on vérifie le
+    // compte : les deux requêtes partent ensemble.
+    final restaurant = _refreshRestaurant();
     try {
-      await _enterAs(await _repository.me());
+      final user = await _repository.me();
+      await restaurant;
+      await _enterAs(user);
     } on UnknownRoleException catch (error) {
       await _forget();
       state = AuthUnauthenticated(message: error.message);
@@ -124,6 +130,9 @@ class AuthController extends Notifier<AuthState> {
       // Enregistrement impossible sur ce téléphone : la session fonctionne
       // quand même, mais il faudra se reconnecter au prochain lancement.
     }
+    // Avant d'ouvrir les écrans : devise, fuseau et modes de paiement du
+    // serveur (en cas d'échec, ceux du cache ou de la configuration).
+    await _refreshRestaurant();
     state = AuthAuthenticated(result.user);
   }
 
@@ -200,6 +209,11 @@ class AuthController extends Notifier<AuthState> {
     }
     state = AuthAuthenticated(user);
   }
+
+  /// Recharge les réglages du restaurant (GET /restaurant). Ne lève jamais
+  /// d'erreur : voir RestaurantController.refresh.
+  Future<void> _refreshRestaurant() =>
+      ref.read(restaurantSettingsProvider.notifier).refresh();
 
   /// Oublie la session : en mémoire et dans le stockage chiffré.
   Future<void> _forget() async {

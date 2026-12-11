@@ -170,6 +170,58 @@ void main() {
         'Table 1 · 2 places, trop petite',
       );
     });
+    test('mise à jour sur place : remplacée, ajoutée ou retirée, sans '
+        'doublon', () {
+      final today = reservationsFilter(day: restaurantToday(testNow));
+      final pendingToday = reservationsFilter(
+        day: restaurantToday(testNow),
+        statuses: {ReservationStatus.demandee},
+      );
+      final awa = Reservation.fromJson(reservationJson());
+      final jean = Reservation.fromJson(
+        reservationJson(
+          id: 13,
+          nomClient: 'Jean Kabila',
+          dateHeure: '2026-12-03T12:00:00+02:00',
+          finPrevue: '2026-12-03T14:00:00+02:00',
+        ),
+      );
+      final awaConfirmed = Reservation.fromJson(
+        reservationJson(statut: 'confirmee', tableId: 2),
+      );
+
+      // Déjà dans la liste : remplacée, à la même place.
+      final updated = mergeReservation([jean, awa], awaConfirmed, today);
+      expect(updated.map((r) => r.id), [13, 12]);
+      expect(updated.last.statut, ReservationStatus.confirmee);
+      // Reçue deux fois (réponse de l'API, puis message temps réel) : une
+      // seule fois dans la liste.
+      expect(mergeReservation(updated, awaConfirmed, today), hasLength(2));
+      // Elle ne correspond plus au filtre « À confirmer » : retirée.
+      expect(
+        mergeReservation(
+          [jean, awa],
+          awaConfirmed,
+          pendingToday,
+        ).map((r) => r.id),
+        [13],
+      );
+      // Nouvelle, et du jour : ajoutée dans l'ordre des heures.
+      expect(mergeReservation([awa], jean, today).map((r) => r.id), [13, 12]);
+      // 00:30 à Lubumbashi le 4 (22:30 UTC le 3) : pas « aujourd'hui ».
+      final tomorrow = Reservation.fromJson(
+        reservationJson(
+          id: 40,
+          dateHeure: '2026-12-04T00:30:00+02:00',
+          finPrevue: '2026-12-04T02:30:00+02:00',
+        ),
+      );
+      expect(mergeReservation([awa], tomorrow, today), [awa]);
+      expect(mergeReservation([awa], tomorrow, reservationsFilter()), [
+        awa,
+        tomorrow,
+      ]);
+    });
   });
 
   group('rôles', () {
@@ -656,6 +708,100 @@ void main() {
       expect(listQueries().last, {'statut': 'demandee', 'per_page': 100});
       expect(find.text('Awa Mukendi'), findsOneWidget);
       expect(find.text('Confirmer'), findsOneWidget);
+    });
+
+    testWidgets('temps réel : statut changé par un collègue, liste à jour '
+        'sans rechargement ni doublon', (tester) async {
+      list = [
+        reservationJson(),
+        reservationJson(
+          id: 13,
+          nomClient: 'Jean Kabila',
+          statut: 'confirmee',
+          tableId: 3,
+          dateHeure: '2026-12-03T20:00:00+02:00',
+          finPrevue: '2026-12-03T22:00:00+02:00',
+        ),
+      ];
+      await pumpApp(tester);
+      await tap(tester, tab('Réservations'));
+      final loads = listQueries().length;
+      expect(find.text('Confirmer'), findsOneWidget);
+
+      // Un collègue confirme la demande d'Awa, table 2.
+      realtime.emit('reservation.statut-modifie', {
+        'reservation': reservationJson(statut: 'confirmee', tableId: 2),
+        'ancien_statut': 'demandee',
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Awa Mukendi'), findsOneWidget);
+      expect(find.text('4 personnes · Table 2'), findsOneWidget);
+      expect(find.text('Confirmer'), findsNothing);
+      expect(find.text('Client arrivé'), findsNWidgets(2));
+
+      // Puis la réservation de Jean est annulée.
+      realtime.emit('reservation.statut-modifie', {
+        'reservation': reservationJson(
+          id: 13,
+          nomClient: 'Jean Kabila',
+          statut: 'annulee',
+          tableId: 3,
+          dateHeure: '2026-12-03T20:00:00+02:00',
+          finPrevue: '2026-12-03T22:00:00+02:00',
+        ),
+        'ancien_statut': 'confirmee',
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jean Kabila'), findsOneWidget);
+      expect(find.text('Annulée'), findsOneWidget);
+      expect(find.text('Client arrivé'), findsOneWidget);
+
+      // Une réservation d'un autre jour n'entre pas dans la liste du jour.
+      realtime.emit('reservation.statut-modifie', {
+        'reservation': reservationJson(
+          id: 40,
+          nomClient: 'Fatou Banza',
+          statut: 'confirmee',
+          tableId: 1,
+          dateHeure: '2026-12-05T19:00:00+02:00',
+          finPrevue: '2026-12-05T21:00:00+02:00',
+        ),
+        'ancien_statut': 'demandee',
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Fatou Banza'), findsNothing);
+
+      // Aucun rechargement de la liste : tout s'est fait sur place.
+      expect(listQueries(), hasLength(loads));
+    });
+
+    testWidgets('action sur ce téléphone puis message temps réel : une '
+        'seule ligne', (tester) async {
+      list = [reservationJson(statut: 'confirmee', tableId: 2)];
+      final cancelled = reservationJson(statut: 'annulee', tableId: 2);
+      server.on(
+        'PATCH',
+        '/reservations/12/cancel',
+        FakeResponse(200, {'data': cancelled}),
+      );
+      await pumpApp(tester);
+      await tap(tester, tab('Réservations'));
+      final loads = listQueries().length;
+
+      await tap(tester, find.text('Annuler'));
+      await tap(tester, find.text('Annuler la réservation'));
+      // Le même changement revient par le temps réel.
+      realtime.emit('reservation.statut-modifie', {
+        'reservation': cancelled,
+        'ancien_statut': 'confirmee',
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Awa Mukendi'), findsOneWidget);
+      expect(find.text('Annulée'), findsOneWidget);
+      expect(listQueries(), hasLength(loads));
     });
 
     testWidgets('admin : un onglet de plus, icônes seules sur téléphone', (

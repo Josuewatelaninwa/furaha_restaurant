@@ -21,6 +21,8 @@ import 'package:furaha_restaurant/features/tables/data/guest_wifi_store.dart';
 import 'package:furaha_restaurant/features/tables/domain/guest_wifi.dart';
 import 'package:furaha_restaurant/features/auth/application/auth_controller.dart';
 import 'package:furaha_restaurant/features/auth/domain/user.dart';
+import 'package:furaha_restaurant/features/restaurant/application/restaurant_controller.dart';
+import 'package:furaha_restaurant/features/restaurant/data/restaurant_cache.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Faux objets partagés par les tests. Ils remplacent le réseau et les
@@ -215,10 +217,12 @@ List<Override> testOverrides({
   FakeDisplayStore? displayStore,
   FakeSoundPlayer? soundPlayer,
   FakeCallSoundsStore? callSoundsStore,
+  FakeRestaurantCache? restaurantCache,
   bool soundNeedsUnlock = false,
 }) {
   final display = displayStore ?? FakeDisplayStore();
   final sounds = callSoundsStore ?? FakeCallSoundsStore();
+  final restaurant = restaurantCache ?? FakeRestaurantCache();
   return [
     appConfigProvider.overrideWithValue(config),
     httpClientAdapterProvider.overrideWithValue(server),
@@ -246,7 +250,25 @@ List<Override> testOverrides({
     initialCallSoundsEnabledProvider.overrideWithValue(sounds.saved),
     // Téléphone par défaut ; `true` simule un navigateur (son bloqué).
     soundNeedsUnlockProvider.overrideWithValue(soundNeedsUnlock),
+    // Les informations du restaurant (GET /restaurant) : en mémoire, avec
+    // celles « déjà enregistrées » lors d'une session précédente.
+    restaurantCacheProvider.overrideWithValue(restaurant),
+    initialRestaurantDataProvider.overrideWithValue(restaurant.saved),
   ];
+}
+
+/// Un faux cache des informations du restaurant, en mémoire.
+class FakeRestaurantCache implements RestaurantCache {
+  FakeRestaurantCache([this.saved]);
+
+  /// Ce qui est « déjà enregistré » (l'objet `data` de GET /restaurant).
+  Map<String, dynamic>? saved;
+
+  @override
+  Future<Map<String, dynamic>?> load() async => saved;
+
+  @override
+  Future<void> save(Map<String, dynamic> data) async => saved = data;
 }
 
 /// Un faux lecteur de sons : note les sons demandés, dans l'ordre.
@@ -541,6 +563,27 @@ Map<String, dynamic> reservationJson({
       ? null
       : {'id': tableId, 'numero': tableNumero ?? tableId},
   'created_at': '2026-12-03T08:00:00.000000Z',
+};
+
+/// Informations du restaurant au format de l'API (`data` de GET
+/// /restaurant, RestaurantController du backend).
+Map<String, dynamic> restaurantJson({
+  String nom = 'Furaha Lubumbashi',
+  String adresse = 'Avenue Kasaï 12, Lubumbashi',
+  String telephone = '+243 990 000 000',
+  String devise = 'CDF',
+  String fuseauHoraire = 'Africa/Lubumbashi',
+  List<Map<String, String>> modesPaiement = const [
+    {'code': 'especes', 'libelle': 'Cash'},
+    {'code': 'mobile_money', 'libelle': 'M-Pesa'},
+  ],
+}) => {
+  'nom': nom,
+  'adresse': adresse,
+  'telephone': telephone,
+  'devise': devise,
+  'fuseau_horaire': fuseauHoraire,
+  'modes_paiement': modesPaiement,
 };
 
 /// Paiement au format de l'API (POST /orders/{id}/payments).
